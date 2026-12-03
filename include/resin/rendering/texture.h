@@ -9,9 +9,14 @@
 class Texture
 {
 public:
-    Texture(QOpenGLFunctions_3_3_Core* gl, const char* image, GLenum texType, GLuint slot, GLenum format, GLenum pixelType);
+    Texture(QOpenGLFunctions_3_3_Core* gl, const char* image, const char* texType, GLuint slot, GLenum format, GLenum pixelType);
 
     ~Texture();
+
+    Texture(const Texture&) = delete;
+    Texture& operator=(const Texture&) = delete;
+    Texture(Texture&& o) noexcept;
+    Texture& operator=(Texture&& o) noexcept;
 
     void texUnit(Shader& shader, const char* uniform, GLuint unit);
 
@@ -21,7 +26,7 @@ public:
 
     unsigned int id;
     unsigned int unit;
-    GLenum type;
+    const char* type;
 
 private:
     QOpenGLFunctions_3_3_Core* gl;

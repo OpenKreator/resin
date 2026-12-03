@@ -1,14 +1,15 @@
-#ifndef VBO_H
-#define VBO_H
+#ifndef EBO_H
+#define EBO_H
 
 #include <QOpenGLFunctions_3_3_Core>
+#include <vector>
 
-class VBO
+class EBO
 {
 public:
-    VBO(QOpenGLFunctions_3_3_Core* gl, const void* vertices, unsigned int size);
+    EBO(QOpenGLFunctions_3_3_Core* gl, std::vector<GLuint>& indices);
 
-    ~VBO();
+    ~EBO();
 
     void Bind();
     void Unbind();
@@ -20,4 +21,4 @@ private:
     QOpenGLFunctions_3_3_Core* gl;
 };
 
-#endif // VBO_H
+#endif // EBO_H

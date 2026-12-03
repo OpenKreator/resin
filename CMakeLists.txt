@@ -36,12 +36,12 @@ qt_add_executable(Resin
     # Rendering
     src/rendering/glwidget.cpp
     src/rendering/shaderclass.cpp
-    include/resin/rendering/vbo.h
-    include/resin/rendering/vao.h
-    include/resin/rendering/ebo.h
-    src/rendering/vbo.cpp
-    src/rendering/ebo.cpp
-    src/rendering/vao.cpp
+    include/resin/rendering/model/vbo.h
+    include/resin/rendering/model/vao.h
+    include/resin/rendering/model/ebo.h
+    src/rendering/model/vbo.cpp
+    src/rendering/model/ebo.cpp
+    src/rendering/model/vao.cpp
     include/stb/stb_image.h
 
     # Headers
@@ -62,6 +62,8 @@ qt_add_executable(Resin
     src/rendering/texture.cpp
     include/resin/rendering/camera.h
     src/rendering/camera.cpp
+    include/resin/rendering/model/mesh.h
+    src/rendering/model/mesh.cpp
 )
 
 target_link_libraries(Resin

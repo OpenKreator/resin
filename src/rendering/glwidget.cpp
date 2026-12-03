@@ -1,11 +1,7 @@
 #include "../include/resin/rendering/glwidget.h"
 
 #include <iostream>
-
-#include <../include/glm/glm.hpp>
-#include <../include/glm/gtc/matrix_transform.hpp>
-#include <../include/glm/gtc/type_ptr.hpp>
-#include <../include/resin/rendering/camera.h>
+#include "../include/resin/rendering/model/mesh.h"
 
 GLWidget::GLWidget(QWidget* parent)
     : QOpenGLWidget(parent)
@@ -22,21 +18,13 @@ GLWidget::GLWidget(QWidget* parent)
 
 GLWidget::~GLWidget()
 {
-    // Clean up
     makeCurrent();
 
+    floor.reset();
+    light.reset();
+
     delete shader;
-    delete VAO1;
-    delete VBO1;
-    delete EBO1;
-
     delete lightShader;
-    delete lightVAO;
-    delete lightVBO;
-    delete lightEBO;
-
-    delete planks;
-    delete planksSpec;
     delete camera;
 
     doneCurrent();
@@ -56,6 +44,9 @@ void GLWidget::initializeGL()
     // Initalize open gl functions (QOpenGLFunctions_3_3_Core)
     initializeOpenGLFunctions();
 
+    QOpenGLFunctions_3_3_Core* gl =
+        static_cast<QOpenGLFunctions_3_3_Core*>(this);
+
     std::cout << "OpenGL Version: "
               << glGetString(GL_VERSION) << std::endl;
 
@@ -67,12 +58,13 @@ void GLWidget::initializeGL()
     glClearColor(0, 0, 0, 1);
 
     // Vertices coordinates
-    GLfloat vertices[] =
-        { //     COORDINATES     /        COLORS        /    TexCoord    /       NORMALS     //
-            -1.0f, 0.0f,  1.0f,		0.0f, 0.0f, 0.0f,		0.0f, 0.0f,		0.0f, 1.0f, 0.0f,
-            -1.0f, 0.0f, -1.0f,		0.0f, 0.0f, 0.0f,		0.0f, 1.0f,		0.0f, 1.0f, 0.0f,
-            1.0f, 0.0f, -1.0f,		0.0f, 0.0f, 0.0f,		1.0f, 1.0f,		0.0f, 1.0f, 0.0f,
-            1.0f, 0.0f,  1.0f,		0.0f, 0.0f, 0.0f,		1.0f, 0.0f,		0.0f, 1.0f, 0.0f
+    Vertex vertices[] =
+        {
+            // COORDINATES / NORMALS / COLORS / TEXTURE COORDINATES
+        Vertex{glm::vec3(-1.0f, 0.0f,  1.0f), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec2(0.0f, 0.0f)},
+        Vertex{glm::vec3(-1.0f, 0.0f, -1.0f), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec2(0.0f, 1.0f)},
+        Vertex{glm::vec3( 1.0f, 0.0f, -1.0f), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec2(1.0f, 1.0f)},
+        Vertex{glm::vec3( 1.0f, 0.0f,  1.0f), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec2(1.0f, 0.0f)}
         };
 
     // Indices for vertices order
@@ -82,16 +74,16 @@ void GLWidget::initializeGL()
             0, 2, 3
         };
 
-    GLfloat lightVertices[] =
+    Vertex lightVertices[] =
         { //     COORDINATES     //
-            -0.1f, -0.1f,  0.1f,
-            -0.1f, -0.1f, -0.1f,
-            0.1f, -0.1f, -0.1f,
-            0.1f, -0.1f,  0.1f,
-            -0.1f,  0.1f,  0.1f,
-            -0.1f,  0.1f, -0.1f,
-            0.1f,  0.1f, -0.1f,
-            0.1f,  0.1f,  0.1f
+            Vertex{glm::vec3(-0.1f, -0.1f,  0.1f)},
+            Vertex{glm::vec3(-0.1f, -0.1f, -0.1f)},
+            Vertex{glm::vec3(0.1f, -0.1f, -0.1f)},
+            Vertex{glm::vec3(0.1f, -0.1f,  0.1f)},
+            Vertex{glm::vec3(-0.1f,  0.1f,  0.1f)},
+            Vertex{glm::vec3(-0.1f,  0.1f, -0.1f)},
+            Vertex{glm::vec3(0.1f,  0.1f, -0.1f)},
+            Vertex{glm::vec3(0.1f,  0.1f,  0.1f)}
         };
 
     GLuint lightIndices[] =
@@ -110,34 +102,25 @@ void GLWidget::initializeGL()
             4, 6, 7
         };
 
-    // Pyramid
-    shader = new Shader(this, "default.vert", "default.frag");
-    VAO1 = new VAO(this);
-    VBO1 = new VBO(this, vertices, sizeof(vertices));
-    EBO1 = new EBO(this, indices, sizeof(indices));
-    VAO1->Bind();
-    VBO1->Bind();
-    EBO1->Bind();
-    VAO1->LinkAttrib(0, 3, GL_FLOAT, false, 11 * sizeof(float), 0);
-    VAO1->LinkAttrib(1, 3, GL_FLOAT, false, 11 * sizeof(float), (3 * sizeof(float)));
-    VAO1->LinkAttrib(2, 2, GL_FLOAT, false, 11 * sizeof(float), (6 * sizeof(float)));
-    VAO1->LinkAttrib(3, 3, GL_FLOAT, false, 11 * sizeof(float), (8 * sizeof(float)));
-    VAO1->Unbind();
-    VBO1->Unbind();
-    EBO1->Unbind();
+    // Textures
+    // Parent path
+    std::string parentDir = std::string(TEXTURE_DIR) + "/";
+    std::vector<Texture> tex;
+    tex.emplace_back(gl, (parentDir + "planks.png").c_str(), "diffuse", 0, GL_RGBA, GL_UNSIGNED_BYTE);
+    tex.emplace_back(gl, (parentDir + "planksSpec.png").c_str(), "specular", 1, GL_RED, GL_UNSIGNED_BYTE);
+
+    // Mesh
+    shader = new Shader(gl, "default.vert", "default.frag");
+    std::vector <Vertex> verts(vertices, vertices + sizeof(vertices) / sizeof(Vertex));
+    std::vector <GLuint> ind(indices, indices + sizeof(indices) / sizeof(GLuint));
+    floor = std::make_unique<Mesh>(gl, verts, ind, std::move(tex));
 
     // Light
-    lightShader = new Shader(this, "light.vert", "light.frag");
-    lightVAO = new VAO(this);
-    lightVBO = new VBO(this, lightVertices, sizeof(lightVertices));
-    lightEBO = new EBO(this, lightIndices, sizeof(lightIndices));
-    lightVAO->Bind();
-    lightVBO->Bind();
-    lightEBO->Bind();
-    lightVAO->LinkAttrib(0, 3, GL_FLOAT, false, 3 * sizeof(float), 0);
-    lightVAO->Unbind();
-    lightVBO->Unbind();
-    lightEBO->Unbind();
+    lightShader = new Shader(gl, "light.vert", "light.frag");
+    std::vector <Vertex> lightVerts(lightVertices, lightVertices + sizeof(lightVertices) / sizeof(Vertex));
+    std::vector <GLuint> lightInd(lightIndices, lightIndices + sizeof(lightIndices) / sizeof(GLuint));
+    std::vector<Texture> noTex;
+    light = std::make_unique<Mesh>(gl, lightVerts, lightInd, std::move(noTex));
 
     // We create a light color here
     glm::vec4 lightColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
@@ -160,14 +143,6 @@ void GLWidget::initializeGL()
     glUniform4f(glGetUniformLocation(shader->id, "lightColor"), lightColor.x, lightColor.y, lightColor.z, lightColor.w);
     glUniform3f(glGetUniformLocation(shader->id, "lightPos"), lightPos.x, lightPos.y, lightPos.z);
 
-    // Texture
-    std::string path = std::string(TEXTURE_DIR) + "/" + "planks.png";
-    planks = new Texture(this, path.c_str(), GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE);
-    planks->texUnit(*shader, "tex0", 0);
-    std::string path2 = std::string(TEXTURE_DIR) + "/" + "planksSpec.png";
-    planksSpec = new Texture(this, path2.c_str(), GL_TEXTURE_2D, 1, GL_RED, GL_UNSIGNED_BYTE);
-    planksSpec->texUnit(*shader, "tex1", 1);
-
     glEnable(GL_DEPTH_TEST);
 
     camera = new Camera(this, 800, 800, glm::vec3(0.0f, 0.0f, 2.0f));
@@ -182,18 +157,8 @@ void GLWidget::paintGL()
     //camera->Inputs(keys);
     camera->UpdateMatrix(45.0f, 0.1f, 100.0f);
 
-    shader->Activate();
-    glUniform3f(glGetUniformLocation(shader->id, "camPos"), camera->Position.x, camera->Position.y, camera->Position.z);
-    camera->Matrix(*shader, "camMatrix");
-    planks->Bind();
-    planksSpec->Bind();
-    VAO1->Bind();
-    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
-
-    lightShader->Activate();
-    camera->Matrix(*lightShader, "camMatrix");
-    lightVAO->Bind();
-    glDrawElements(GL_TRIANGLES, 36, GL_UNSIGNED_INT, 0);
+    floor->Draw(*shader, *camera);
+    light->Draw(*lightShader, *camera);
 }
 
 void GLWidget::keyPressEvent(QKeyEvent* event)

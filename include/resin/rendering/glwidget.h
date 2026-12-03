@@ -11,12 +11,15 @@
 #include <QCursor>
 #include <QWheelEvent>
 
+#include <memory>
+
 #include "../include/resin/rendering/shaderclass.h"
 #include "../include/resin/rendering/texture.h"
 #include "../include/resin/rendering/camera.h"
-#include "../include/resin/rendering/vbo.h"
-#include "../include/resin/rendering/ebo.h"
-#include "../include/resin/rendering/vao.h"
+#include "../include/resin/rendering/model/vbo.h"
+#include "../include/resin/rendering/model/ebo.h"
+#include "../include/resin/rendering/model/vao.h"
+#include "../include/resin/rendering/model/mesh.h"
 
 class GLWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core
 {
@@ -51,6 +54,9 @@ private:
 
     Texture* planks = nullptr;
     Texture* planksSpec = nullptr;
+
+    std::unique_ptr<Mesh> floor;
+    std::unique_ptr<Mesh> light;
 
     unsigned int texture;
 

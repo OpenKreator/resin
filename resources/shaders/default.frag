@@ -8,8 +8,8 @@ in vec2 texCoord;
 in vec3 normal;
 in vec3 crntPos;
 
-uniform sampler2D tex0;
-uniform sampler2D tex1;
+uniform sampler2D diffuse0;
+uniform sampler2D specular0;
 
 uniform vec4 lightColor;
 uniform vec3 lightPos;
@@ -25,18 +25,18 @@ vec4 pointLight()
 
     float ambient = 0.20f;
 
-    vec3 normal = normalize(normal);
+    vec3 norm = normalize(normal);
     vec3 lightDirection = normalize(lightVec);
 
-    float diffuse = max(dot(normal, lightDirection), 0.0f);
+    float diffuse = max(dot(norm, lightDirection), 0.0f);
 
     float specularLight = 0.50f;
     vec3 viewDirection = normalize(camPos - crntPos);
-    vec3 reflectionDirection = reflect(-lightDirection, normal);
+    vec3 reflectionDirection = reflect(-lightDirection, norm);
     float specAmount = pow(max(dot(viewDirection, reflectionDirection), 0.0f), 16);
     float specular = specAmount * specularLight;
 
-    return (texture(tex0, texCoord) * (diffuse * inten + ambient) + texture(tex1, texCoord).r * specular * inten) * lightColor;
+    return (texture(diffuse0, texCoord) * (diffuse * inten + ambient) + texture(specular0, texCoord).r * specular * inten) * lightColor;
 }
 
 vec4 spotLight()
@@ -46,41 +46,42 @@ vec4 spotLight()
 
     float ambient = 0.20f;
 
-    vec3 normal = normalize(normal);
+    vec3 norm = normalize(normal);
     vec3 lightDirection = normalize(lightPos - crntPos);
 
-    float diffuse = max(dot(normal, lightDirection), 0.0f);
+    float diffuse = max(dot(norm, lightDirection), 0.0f);
 
     float specularLight = 0.50f;
     vec3 viewDirection = normalize(camPos - crntPos);
-    vec3 reflectionDirection = reflect(-lightDirection, normal);
+    vec3 reflectionDirection = reflect(-lightDirection, norm);
     float specAmount = pow(max(dot(viewDirection, reflectionDirection), 0.0f), 16);
     float specular = specAmount * specularLight;
 
     float angle = dot(vec3(0.0f, -1.0f, 0.0f), -lightDirection);
     float inten = clamp((angle - outerCone) / (innerCone - outerCone), 0.0f, 1.0f);
 
-    return (texture(tex0, texCoord) * (diffuse * inten + ambient) + texture(tex1, texCoord).r * specular * inten) * lightColor;
+    return (texture(diffuse0, texCoord) * (diffuse * inten + ambient) + texture(specular0, texCoord).r * specular * inten) * lightColor;
 }
 
 vec4 directionalLight()
 {
     float ambient = 0.20f;
 
-    vec3 normal = normalize(normal);
+    vec3 norm = normalize(normal);
     vec3 lightDirection = normalize(vec3(1.0f, 1.0f, 0.0f));
-    float diffuse = max(dot(normal, lightDirection), 0.0f);
+    float diffuse = max(dot(norm, lightDirection), 0.0f);
 
     float specularLight = 0.50f;
     vec3 viewDirection = normalize(camPos - crntPos);
-    vec3 reflectionDirection = reflect(-lightDirection, normal);
+    vec3 reflectionDirection = reflect(-lightDirection, norm);
     float specAmount = pow(max(dot(viewDirection, reflectionDirection), 0.0f), 16);
     float specular = specAmount * specularLight;
 
-    return (texture(tex0, texCoord) * (diffuse + ambient) + texture(tex1, texCoord).r * specular) * lightColor;
+    return (texture(diffuse0, texCoord) * (diffuse + ambient) + texture(specular0, texCoord).r * specular) * lightColor;
 
 }
 
 void main(){
+    //FragColor = texture(diffuse0, texCoord);
     FragColor = pointLight();
 }

@@ -1,4 +1,4 @@
-#include "../include/resin/rendering/VAO.h"
+#include "../include/resin/rendering/model/VAO.h"
 
 VAO::VAO(QOpenGLFunctions_3_3_Core* gl) : id(0), gl(gl)
 {
