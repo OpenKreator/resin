@@ -35,7 +35,8 @@ GLWidget::~GLWidget()
     delete lightVBO;
     delete lightEBO;
 
-    delete popCat;
+    delete planks;
+    delete planksSpec;
     delete camera;
 
     doneCurrent();
@@ -61,43 +62,24 @@ void GLWidget::initializeGL()
     std::cout << "GLSL Version: "
               << glGetString(GL_SHADING_LANGUAGE_VERSION) << std::endl;
 
-    // Clear color to cyan
-    glClearColor(0.07, 0.13f, 0.17, 1);
+    // Clear color
+    // glClearColor(0.07f, 0.13f, 0.17f, 1);
+    glClearColor(0, 0, 0, 1);
 
     // Vertices coordinates
     GLfloat vertices[] =
-        { //     COORDINATES     /        COLORS          /    TexCoord   /        NORMALS       //
-            -0.5f, 0.0f,  0.5f,     0.83f, 0.70f, 0.44f, 	 0.0f, 0.0f,      0.0f, -1.0f, 0.0f, // Bottom side
-            -0.5f, 0.0f, -0.5f,     0.83f, 0.70f, 0.44f,	 0.0f, 5.0f,      0.0f, -1.0f, 0.0f, // Bottom side
-            0.5f, 0.0f, -0.5f,      0.83f, 0.70f, 0.44f,	 5.0f, 5.0f,      0.0f, -1.0f, 0.0f, // Bottom side
-            0.5f, 0.0f,  0.5f,      0.83f, 0.70f, 0.44f,	 5.0f, 0.0f,      0.0f, -1.0f, 0.0f, // Bottom side
-
-            -0.5f, 0.0f,  0.5f,     0.83f, 0.70f, 0.44f, 	 0.0f, 0.0f,     -0.8f, 0.5f,  0.0f, // Left Side
-            -0.5f, 0.0f, -0.5f,     0.83f, 0.70f, 0.44f,	 5.0f, 0.0f,     -0.8f, 0.5f,  0.0f, // Left Side
-            0.0f, 0.8f,  0.0f,      0.92f, 0.86f, 0.76f,	 2.5f, 5.0f,     -0.8f, 0.5f,  0.0f, // Left Side
-
-            -0.5f, 0.0f, -0.5f,     0.83f, 0.70f, 0.44f,	 5.0f, 0.0f,      0.0f, 0.5f, -0.8f, // Non-facing side
-            0.5f, 0.0f, -0.5f,      0.83f, 0.70f, 0.44f,	 0.0f, 0.0f,      0.0f, 0.5f, -0.8f, // Non-facing side
-            0.0f, 0.8f,  0.0f,      0.92f, 0.86f, 0.76f,	 2.5f, 5.0f,      0.0f, 0.5f, -0.8f, // Non-facing side
-
-            0.5f, 0.0f, -0.5f,      0.83f, 0.70f, 0.44f,	 0.0f, 0.0f,      0.8f, 0.5f,  0.0f, // Right side
-            0.5f, 0.0f,  0.5f,      0.83f, 0.70f, 0.44f,	 5.0f, 0.0f,      0.8f, 0.5f,  0.0f, // Right side
-            0.0f, 0.8f,  0.0f,      0.92f, 0.86f, 0.76f,	 2.5f, 5.0f,      0.8f, 0.5f,  0.0f, // Right side
-
-            0.5f, 0.0f,  0.5f,      0.83f, 0.70f, 0.44f,	 5.0f, 0.0f,      0.0f, 0.5f,  0.8f, // Facing side
-            -0.5f, 0.0f,  0.5f,     0.83f, 0.70f, 0.44f, 	 0.0f, 0.0f,      0.0f, 0.5f,  0.8f, // Facing side
-            0.0f, 0.8f,  0.0f,      0.92f, 0.86f, 0.76f,	 2.5f, 5.0f,      0.0f, 0.5f,  0.8f  // Facing side
+        { //     COORDINATES     /        COLORS        /    TexCoord    /       NORMALS     //
+            -1.0f, 0.0f,  1.0f,		0.0f, 0.0f, 0.0f,		0.0f, 0.0f,		0.0f, 1.0f, 0.0f,
+            -1.0f, 0.0f, -1.0f,		0.0f, 0.0f, 0.0f,		0.0f, 1.0f,		0.0f, 1.0f, 0.0f,
+            1.0f, 0.0f, -1.0f,		0.0f, 0.0f, 0.0f,		1.0f, 1.0f,		0.0f, 1.0f, 0.0f,
+            1.0f, 0.0f,  1.0f,		0.0f, 0.0f, 0.0f,		1.0f, 0.0f,		0.0f, 1.0f, 0.0f
         };
 
     // Indices for vertices order
     GLuint indices[] =
         {
-            0, 1, 2, // Bottom side
-            0, 2, 3, // Bottom side
-            4, 6, 5, // Left side
-            7, 9, 8, // Non-facing side
-            10, 12, 11, // Right side
-            13, 15, 14 // Facing side
+            0, 1, 2,
+            0, 2, 3
         };
 
     GLfloat lightVertices[] =
@@ -179,8 +161,12 @@ void GLWidget::initializeGL()
     glUniform3f(glGetUniformLocation(shader->id, "lightPos"), lightPos.x, lightPos.y, lightPos.z);
 
     // Texture
-    std::string path = std::string(TEXTURE_DIR) + "/" + "brick.png";
-    popCat = new Texture(this, path.c_str(), GL_TEXTURE_2D, GL_TEXTURE0, GL_RGB, GL_UNSIGNED_BYTE);
+    std::string path = std::string(TEXTURE_DIR) + "/" + "planks.png";
+    planks = new Texture(this, path.c_str(), GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE);
+    planks->texUnit(*shader, "tex0", 0);
+    std::string path2 = std::string(TEXTURE_DIR) + "/" + "planksSpec.png";
+    planksSpec = new Texture(this, path2.c_str(), GL_TEXTURE_2D, 1, GL_RED, GL_UNSIGNED_BYTE);
+    planksSpec->texUnit(*shader, "tex1", 1);
 
     glEnable(GL_DEPTH_TEST);
 
@@ -197,10 +183,12 @@ void GLWidget::paintGL()
     camera->UpdateMatrix(45.0f, 0.1f, 100.0f);
 
     shader->Activate();
+    glUniform3f(glGetUniformLocation(shader->id, "camPos"), camera->Position.x, camera->Position.y, camera->Position.z);
     camera->Matrix(*shader, "camMatrix");
-    popCat->Bind();
+    planks->Bind();
+    planksSpec->Bind();
     VAO1->Bind();
-    glDrawElements(GL_TRIANGLES, 18, GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
     lightShader->Activate();
     camera->Matrix(*lightShader, "camMatrix");

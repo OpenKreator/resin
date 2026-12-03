@@ -9,7 +9,7 @@
 class Texture
 {
 public:
-    Texture(QOpenGLFunctions_3_3_Core* gl, const char* image, GLenum texType, GLenum slot, GLenum format, GLenum pixelType);
+    Texture(QOpenGLFunctions_3_3_Core* gl, const char* image, GLenum texType, GLuint slot, GLenum format, GLenum pixelType);
 
     ~Texture();
 
@@ -20,6 +20,7 @@ public:
     void Delete();
 
     unsigned int id;
+    unsigned int unit;
     GLenum type;
 
 private:

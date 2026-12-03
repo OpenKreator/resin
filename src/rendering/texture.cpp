@@ -2,7 +2,7 @@
 
 #include <iostream>
 
-Texture::Texture(QOpenGLFunctions_3_3_Core* gl, const char* image_path, GLenum texType, GLenum slot, GLenum format, GLenum pixelType) : id(0), gl(gl)
+Texture::Texture(QOpenGLFunctions_3_3_Core* gl, const char* image_path, GLenum texType, GLuint slot, GLenum format, GLenum pixelType) : id(0), gl(gl)
 {
     type = texType;
 
@@ -22,7 +22,8 @@ Texture::Texture(QOpenGLFunctions_3_3_Core* gl, const char* image_path, GLenum t
     }
 
     gl->glGenTextures(1, &id);
-    gl->glActiveTexture(slot);
+    gl->glActiveTexture(GL_TEXTURE0 + slot);
+    unit = slot;
     gl->glBindTexture(texType, id);
 
     gl->glTexParameteri(texType, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_LINEAR);
@@ -54,6 +55,7 @@ void Texture::texUnit(Shader& shader, const char* uniform, GLuint unit)
 
 void Texture::Bind()
 {
+    gl->glActiveTexture(GL_TEXTURE0 + unit);
     gl->glBindTexture(type, id);
 }
 

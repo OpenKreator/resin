@@ -49,7 +49,8 @@ private:
     EBO* lightEBO = nullptr;
     Shader* lightShader = nullptr;
 
-    Texture* popCat = nullptr;
+    Texture* planks = nullptr;
+    Texture* planksSpec = nullptr;
 
     unsigned int texture;
 
