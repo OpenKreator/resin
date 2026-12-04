@@ -1,7 +1,6 @@
 #ifndef MESH_H
 #define MESH_H
 
-#include<string>
 #include <QOpenGLFunctions_3_3_Core>
 
 #include "../include/resin/rendering/texture.h"
@@ -11,7 +10,6 @@
 #include "../include/resin/rendering/model/vao.h"
 
 #include <memory>
-#include <utility>
 #include <vector>
 
 class Mesh

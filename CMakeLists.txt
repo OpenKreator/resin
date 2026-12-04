@@ -24,6 +24,23 @@ set(CMAKE_AUTOUIC_SEARCH_PATHS
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 add_subdirectory(external/Qt-Advanced-Docking-System)
 
+# Assimp (model loading)
+set(ASSIMP_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_ASSIMP_TOOLS OFF CACHE BOOL "" FORCE)
+set(ASSIMP_INSTALL OFF CACHE BOOL "" FORCE)
+set(ASSIMP_WARNINGS_AS_ERRORS OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_SAMPLES OFF CACHE BOOL "" FORCE)
+
+# Build as a static lib so there's no assimp.dll to ship
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+
+set(ASSIMP_BUILD_ALL_IMPORTERS_BY_DEFAULT OFF CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_OBJ_IMPORTER ON CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_FBX_IMPORTER ON CACHE BOOL "" FORCE)
+set(ASSIMP_BUILD_GLTF_IMPORTER ON CACHE BOOL "" FORCE)
+
+add_subdirectory(external/assimp)
+
 qt_add_executable(Resin
     WIN32 MACOSX_BUNDLE
 
@@ -74,6 +91,7 @@ target_link_libraries(Resin
         Qt::OpenGLWidgets
         OpenGL::GL
         ads::qtadvanceddocking
+        assimp::assimp
 )
 
 target_include_directories(Resin PRIVATE
