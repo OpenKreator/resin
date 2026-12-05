@@ -134,6 +134,11 @@ void GLWidget::initializeGL()
     glm::mat4 pyramidModel = glm::mat4(1.0f);
     pyramidModel = glm::translate(pyramidModel, pyramidPos);
 
+    model = std::make_unique<Model>(
+        gl,
+        (std::string("C:/Users/Nate/Downloads/Susaz/monkey.obj")).c_str()
+        );
+
     // Shader and setup
     lightShader->Activate();
     glUniformMatrix4fv(glGetUniformLocation(lightShader->id, "model"), 1, GL_FALSE, glm::value_ptr(lightModel));
@@ -157,8 +162,9 @@ void GLWidget::paintGL()
     //camera->Inputs(keys);
     camera->UpdateMatrix(45.0f, 0.1f, 100.0f);
 
-    floor->Draw(*shader, *camera);
+    //floor->Draw(*shader, *camera);
     light->Draw(*lightShader, *camera);
+    model->Draw(*shader, *camera);
 }
 
 void GLWidget::keyPressEvent(QKeyEvent* event)

@@ -81,6 +81,9 @@ qt_add_executable(Resin
     src/rendering/camera.cpp
     include/resin/rendering/model/mesh.h
     src/rendering/model/mesh.cpp
+
+    include/resin/rendering/model/model.h
+    src/rendering/model/model.cpp
 )
 
 target_link_libraries(Resin

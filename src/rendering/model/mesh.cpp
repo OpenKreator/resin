@@ -20,7 +20,6 @@ Mesh::Mesh(
     VAO.Unbind();
 
     VBO->Unbind();
-
     // Don't unbind the EBO while the VAO is bound. Causes errors XD
 }
 

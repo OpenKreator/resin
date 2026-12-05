@@ -20,6 +20,7 @@
 #include "../include/resin/rendering/model/ebo.h"
 #include "../include/resin/rendering/model/vao.h"
 #include "../include/resin/rendering/model/mesh.h"
+#include "../Include/resin/rendering/model/model.h"
 
 class GLWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core
 {
@@ -42,14 +43,7 @@ protected:
     void wheelEvent(QWheelEvent* event);
 
 private:
-    VAO* VAO1 = nullptr;
-    VBO* VBO1 = nullptr;
-    EBO* EBO1 = nullptr;
     Shader* shader = nullptr;
-
-    VAO* lightVAO = nullptr;
-    VBO* lightVBO = nullptr;
-    EBO* lightEBO = nullptr;
     Shader* lightShader = nullptr;
 
     Texture* planks = nullptr;
@@ -57,6 +51,7 @@ private:
 
     std::unique_ptr<Mesh> floor;
     std::unique_ptr<Mesh> light;
+    std::unique_ptr<Model> model;
 
     unsigned int texture;
 

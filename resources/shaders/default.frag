@@ -83,5 +83,5 @@ vec4 directionalLight()
 
 void main(){
     //FragColor = texture(diffuse0, texCoord);
-    FragColor = pointLight();
+    FragColor = directionalLight();
 }
