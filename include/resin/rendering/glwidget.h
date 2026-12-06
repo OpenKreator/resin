@@ -16,9 +16,6 @@
 #include "../include/resin/rendering/shaderclass.h"
 #include "../include/resin/rendering/texture.h"
 #include "../include/resin/rendering/camera.h"
-#include "../include/resin/rendering/model/vbo.h"
-#include "../include/resin/rendering/model/ebo.h"
-#include "../include/resin/rendering/model/vao.h"
 #include "../include/resin/rendering/model/mesh.h"
 #include "../Include/resin/rendering/model/model.h"
 
@@ -28,6 +25,9 @@ class GLWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core
 public:
     GLWidget(QWidget* parent = nullptr);
     ~GLWidget();
+
+    // Model voids
+    void LoadModel(const std::string& path);
 
 protected:
     void initializeGL();

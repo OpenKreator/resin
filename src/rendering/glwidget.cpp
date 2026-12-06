@@ -39,6 +39,26 @@ void GLWidget::resizeGL(int w, int h){
     }
 }
 
+void GLWidget::LoadModel(const std::string& path)
+{
+    makeCurrent();
+
+    try
+    {
+        auto newModel = std::make_unique<Model>(static_cast<QOpenGLFunctions_3_3_Core*>(this), path.c_str());
+
+        model = std::move(newModel);
+    }
+    catch(const std::exception& e)
+    {
+        std::cerr << "Failed to load model: " << e.what() << std::endl;
+    }
+
+    doneCurrent();
+
+    update();
+}
+
 void GLWidget::initializeGL()
 {
     // Initalize open gl functions (QOpenGLFunctions_3_3_Core)
@@ -134,11 +154,6 @@ void GLWidget::initializeGL()
     glm::mat4 pyramidModel = glm::mat4(1.0f);
     pyramidModel = glm::translate(pyramidModel, pyramidPos);
 
-    model = std::make_unique<Model>(
-        gl,
-        (std::string("C:/Users/Nate/Downloads/Susaz/monkey.obj")).c_str()
-        );
-
     // Shader and setup
     lightShader->Activate();
     glUniformMatrix4fv(glGetUniformLocation(lightShader->id, "model"), 1, GL_FALSE, glm::value_ptr(lightModel));
@@ -151,6 +166,8 @@ void GLWidget::initializeGL()
     glEnable(GL_DEPTH_TEST);
 
     camera = new Camera(this, 800, 800, glm::vec3(0.0f, 0.0f, 2.0f));
+
+    LoadModel(std::string("C:/Users/Nate/Downloads/Susaz/monkey.obj"));
 }
 
 void GLWidget::paintGL()
@@ -164,7 +181,11 @@ void GLWidget::paintGL()
 
     //floor->Draw(*shader, *camera);
     light->Draw(*lightShader, *camera);
-    model->Draw(*shader, *camera);
+
+    if (model)
+    {
+        model->Draw(*shader, *camera);
+    }
 }
 
 void GLWidget::keyPressEvent(QKeyEvent* event)

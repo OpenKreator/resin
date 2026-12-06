@@ -3,6 +3,7 @@
 
 #include <QMainWindow>
 #include "DockManager.h"
+#include "../include/resin/rendering/glwidget.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -18,8 +19,12 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
     ~MainWindow() override;
 
+    void importModel();
+
 private:
     Ui::MainWindow *ui;
     ads::CDockManager* m_DockManager;
+
+    GLWidget* gLWidget;
 };
 #endif // MAINWINDOW_H

@@ -6,18 +6,27 @@
 #include <iostream>
 #include "DockManager.h"
 
+#include <QFileDialog>
+#include <QMenuBar>
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
 
+    // Top bar / menu bar action
+    QMenu* fileMenu = menuBar()->addMenu("File");
+    QAction* importModelAction = new QAction("Import Model...", this);
+    connect(importModelAction, &QAction::triggered, this, &MainWindow::importModel);
+    fileMenu->addAction(importModelAction);
+
     m_DockManager = new ads::CDockManager(this);
 
     // Create example content label - this can be any application specific
     // widget
     // Any qtwidget object can be set in a dockwidget
-    GLWidget* gLWidget = new GLWidget(this);
+    gLWidget = new GLWidget(this);
 
     // Create a dock widget with the title Label 1 and set the created label
     // as the dock widget content
@@ -39,4 +48,15 @@ MainWindow::MainWindow(QWidget *parent)
 MainWindow::~MainWindow()
 {
     delete ui;
+}
+
+// Models
+void MainWindow::importModel()
+{
+    QString path = QFileDialog::getOpenFileName(this, "Import 3D Model", "", "3D Models (*.obj *.fbx *.gltf *.glb *.dae)");
+
+    if(path.isEmpty())
+        return;
+
+    gLWidget->LoadModel(path.toStdString());
 }
