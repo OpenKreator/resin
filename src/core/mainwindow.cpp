@@ -9,6 +9,11 @@
 #include <QFileDialog>
 #include <QMenuBar>
 
+#include <QtNodes/Version>
+#include <QDebug>
+
+#include "../src/nodeeditor/nodeeditorwidget.h"
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
@@ -17,11 +22,20 @@ MainWindow::MainWindow(QWidget *parent)
 
     // Top bar / menu bar action
     QMenu* fileMenu = menuBar()->addMenu("File");
+    QMenu* windowMenu = menuBar()->addMenu("Window");
+    QMenu* viewsMenu = windowMenu->addMenu("Views");
+
     QAction* importModelAction = new QAction("Import Model...", this);
     connect(importModelAction, &QAction::triggered, this, &MainWindow::importModel);
     fileMenu->addAction(importModelAction);
 
     m_DockManager = new ads::CDockManager(this);
+
+    // Node editor initaliazation
+    qDebug() << "QtNodes version:" << QTNODES_VERSION_STR;
+    NodeEditorWidget *nodeEditor = new NodeEditorWidget(this);
+    ads::CDockWidget *NodeEditorDock = m_DockManager->createDockWidget("Node Editor");
+    NodeEditorDock->setWidget(nodeEditor);
 
     // Create example content label - this can be any application specific
     // widget
@@ -35,10 +49,12 @@ MainWindow::MainWindow(QWidget *parent)
 
     // Add the toggleViewAction of the dock widget to the menu to give
     // the user the possibility to show the dock widget if it has been closed
-    ui->menubar->addAction(DockWidget->toggleViewAction());
-
     // Add the dock widget to the top dock widget area
     m_DockManager->addDockWidget(ads::TopDockWidgetArea, DockWidget);
+    m_DockManager->addDockWidget(ads::RightDockWidgetArea, NodeEditorDock);
+
+    viewsMenu->addAction(DockWidget->toggleViewAction());
+    viewsMenu->addAction(NodeEditorDock->toggleViewAction());
 
     setWindowTitle("Resin - 3D Model Painter");
 

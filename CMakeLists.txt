@@ -7,9 +7,11 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS
     Core
+    Gui
     Widgets
     OpenGL
     OpenGLWidgets
+    Svg
 )
 
 find_package(OpenGL REQUIRED)
@@ -40,6 +42,12 @@ set(ASSIMP_BUILD_FBX_IMPORTER ON CACHE BOOL "" FORCE)
 set(ASSIMP_BUILD_GLTF_IMPORTER ON CACHE BOOL "" FORCE)
 
 add_subdirectory(external/assimp)
+
+# QtNodes (node editor)
+set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+
+add_subdirectory(external/nodeeditor)
 
 qt_add_executable(Resin
     WIN32 MACOSX_BUNDLE
@@ -84,6 +92,12 @@ qt_add_executable(Resin
 
     include/resin/rendering/model/model.h
     src/rendering/model/model.cpp
+
+    # Node Editor
+    src/nodeeditor/SimpleGraphModel.hpp
+    src/nodeeditor/SimpleGraphModel.cpp
+    src/nodeeditor/nodeeditorwidget.h
+    src/nodeeditor/nodeeditorwidget.cpp
 )
 
 target_link_libraries(Resin
@@ -92,9 +106,12 @@ target_link_libraries(Resin
         Qt::Widgets
         Qt::OpenGL
         Qt::OpenGLWidgets
+        Qt::Svg
+        Qt::Gui
         OpenGL::GL
         ads::qtadvanceddocking
         assimp::assimp
+        QtNodes::QtNodes
 )
 
 target_include_directories(Resin PRIVATE
