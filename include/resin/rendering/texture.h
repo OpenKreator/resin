@@ -20,6 +20,12 @@ public:
 
     void texUnit(Shader& shader, const char* uniform, GLuint unit);
 
+    GLuint CreateDefaultTexture(
+        QOpenGLFunctions_3_3_Core* gl,
+        unsigned char r,
+        unsigned char g,
+        unsigned char b);
+
     void Bind();
     void Unbind();
     void Delete();

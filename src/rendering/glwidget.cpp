@@ -20,6 +20,7 @@ GLWidget::~GLWidget()
 {
     makeCurrent();
 
+    model.reset();
     floor.reset();
     light.reset();
 
@@ -94,34 +95,6 @@ void GLWidget::initializeGL()
             0, 2, 3
         };
 
-    Vertex lightVertices[] =
-        { //     COORDINATES     //
-            Vertex{glm::vec3(-0.1f, -0.1f,  0.1f)},
-            Vertex{glm::vec3(-0.1f, -0.1f, -0.1f)},
-            Vertex{glm::vec3(0.1f, -0.1f, -0.1f)},
-            Vertex{glm::vec3(0.1f, -0.1f,  0.1f)},
-            Vertex{glm::vec3(-0.1f,  0.1f,  0.1f)},
-            Vertex{glm::vec3(-0.1f,  0.1f, -0.1f)},
-            Vertex{glm::vec3(0.1f,  0.1f, -0.1f)},
-            Vertex{glm::vec3(0.1f,  0.1f,  0.1f)}
-        };
-
-    GLuint lightIndices[] =
-        {
-            0, 1, 2,
-            0, 2, 3,
-            0, 4, 7,
-            0, 7, 3,
-            3, 7, 6,
-            3, 6, 2,
-            2, 6, 5,
-            2, 5, 1,
-            1, 5, 4,
-            1, 4, 0,
-            4, 5, 6,
-            4, 6, 7
-        };
-
     // Textures
     // Parent path
     std::string parentDir = std::string(TEXTURE_DIR) + "/";
@@ -133,14 +106,14 @@ void GLWidget::initializeGL()
     shader = new Shader(gl, "default.vert", "default.frag");
     std::vector <Vertex> verts(vertices, vertices + sizeof(vertices) / sizeof(Vertex));
     std::vector <GLuint> ind(indices, indices + sizeof(indices) / sizeof(GLuint));
-    floor = std::make_unique<Mesh>(gl, verts, ind, std::move(tex));
+    floor = std::make_unique<Mesh>(gl, verts, ind, std::move(tex), glm::vec4(1.0f));
 
     // Light
     lightShader = new Shader(gl, "light.vert", "light.frag");
-    std::vector <Vertex> lightVerts(lightVertices, lightVertices + sizeof(lightVertices) / sizeof(Vertex));
-    std::vector <GLuint> lightInd(lightIndices, lightIndices + sizeof(lightIndices) / sizeof(GLuint));
+    std::vector <Vertex> lightVerts;
+    std::vector <GLuint> lightInd;
     std::vector<Texture> noTex;
-    light = std::make_unique<Mesh>(gl, lightVerts, lightInd, std::move(noTex));
+    light = std::make_unique<Mesh>(gl, lightVerts, lightInd, std::move(noTex), glm::vec4(1.0f));
 
     // We create a light color here
     glm::vec4 lightColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
@@ -167,7 +140,7 @@ void GLWidget::initializeGL()
 
     camera = new Camera(this, 800, 800, glm::vec3(0.0f, 0.0f, 2.0f));
 
-    LoadModel(std::string("C:/Users/Nate/Downloads/Susaz/monkey.obj"));
+    LoadModel(std::string(MODELS_DIR) + "/sphere.obj");
 }
 
 void GLWidget::paintGL()

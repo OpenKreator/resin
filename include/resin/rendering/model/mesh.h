@@ -19,14 +19,16 @@ public:
         QOpenGLFunctions_3_3_Core* gl,
         std::vector<Vertex>& vertices,
         std::vector<GLuint>& indices,
-        std::vector<Texture> textures
-        );
+        std::vector<Texture> textures,
+        glm::vec4 diffuseColor);
 
     ~Mesh();
 
     std::vector<Vertex> vertices;
     std::vector<GLuint> indices;
     std::vector<Texture> textures;
+
+    glm::vec4 diffuseColor = glm::vec4(0.7f, 0.7f, 0.7f, 1.0f);
 
     VAO VAO;
 

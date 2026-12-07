@@ -105,6 +105,7 @@ target_include_directories(Resin PRIVATE
 target_compile_definitions(Resin PRIVATE
     SHADER_DIR="${CMAKE_SOURCE_DIR}/resources/shaders"
     TEXTURE_DIR="${CMAKE_SOURCE_DIR}/resources/textures"
+    MODELS_DIR="${CMAKE_SOURCE_DIR}/resources/models"
 )
 
 install(TARGETS Resin

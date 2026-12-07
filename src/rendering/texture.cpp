@@ -8,6 +8,39 @@ Texture::Texture(Texture&& other) noexcept
     other.id = 0;   // the old object no longer owns the GL texture
 }
 
+GLuint Texture::CreateDefaultTexture(
+    QOpenGLFunctions_3_3_Core* gl,
+    unsigned char r,
+    unsigned char g,
+    unsigned char b)
+{
+    GLuint textureID;
+
+    gl->glGenTextures(1, &textureID);
+    gl->glBindTexture(GL_TEXTURE_2D, textureID);
+
+    unsigned char pixel[] = { r, g, b, 255 };
+
+    gl->glTexImage2D(
+        GL_TEXTURE_2D,
+        0,
+        GL_RGBA,
+        1,
+        1,
+        0,
+        GL_RGBA,
+        GL_UNSIGNED_BYTE,
+        pixel
+        );
+
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+    gl->glBindTexture(GL_TEXTURE_2D, 0);
+
+    return textureID;
+}
+
 Texture& Texture::operator=(Texture&& other) noexcept
 {
     if (this != &other)

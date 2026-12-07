@@ -49,6 +49,9 @@ std::unique_ptr<Mesh> Model::processMesh(
     vector<unsigned int> indices;
     vector<Texture> textures;
 
+    // Mesh material color
+    glm::vec4 diffuseColor(0.7f, 0.7f, 0.7f, 1.0f);
+
     for(unsigned int i = 0; i < mesh->mNumVertices; i++)
     {
         Vertex vertex;
@@ -87,20 +90,47 @@ std::unique_ptr<Mesh> Model::processMesh(
     }
 
     // process material
-    if(mesh->mMaterialIndex >= 0)
+    if (mesh->mMaterialIndex < scene->mNumMaterials)
     {
-        aiMaterial *material = scene->mMaterials[mesh->mMaterialIndex];
+        aiMaterial* material = scene->mMaterials[mesh->mMaterialIndex];
+
+        // Get diffuse color
+        aiColor4D color;
+
+        if (aiGetMaterialColor(
+                material,
+                AI_MATKEY_COLOR_DIFFUSE,
+                &color
+                ) == AI_SUCCESS)
+        {
+            diffuseColor = glm::vec4(
+                color.r,
+                color.g,
+                color.b,
+                color.a
+                );
+        }
+
+        // Load diffuse textures
         vector<Texture> diffuseMaps = loadMaterialTextures(
-            material, aiTextureType_DIFFUSE, "diffuse"
+            material,
+            aiTextureType_DIFFUSE,
+            "diffuse"
             );
+
         textures.insert(
             textures.end(),
             std::make_move_iterator(diffuseMaps.begin()),
             std::make_move_iterator(diffuseMaps.end())
             );
+
+        // Load specular textures
         vector<Texture> specularMaps = loadMaterialTextures(
-            material, aiTextureType_SPECULAR, "specular"
+            material,
+            aiTextureType_SPECULAR,
+            "specular"
             );
+
         textures.insert(
             textures.end(),
             std::make_move_iterator(specularMaps.begin()),
@@ -108,7 +138,7 @@ std::unique_ptr<Mesh> Model::processMesh(
             );
     }
 
-    return std::make_unique<Mesh>(gl, vertices, indices, std::move(textures));
+    return std::make_unique<Mesh>(gl, vertices, indices, std::move(textures), diffuseColor);
 }
 
 vector<Texture> Model::loadMaterialTextures(

@@ -14,6 +14,9 @@ uniform sampler2D specular0;
 uniform vec4 lightColor;
 uniform vec3 lightPos;
 uniform vec3 camPos;
+uniform vec4 materialColor;
+
+uniform int hasDiffuseTexture;
 
 vec4 pointLight()
 {
@@ -74,10 +77,18 @@ vec4 directionalLight()
     float specularLight = 0.50f;
     vec3 viewDirection = normalize(camPos - crntPos);
     vec3 reflectionDirection = reflect(-lightDirection, norm);
+
     float specAmount = pow(max(dot(viewDirection, reflectionDirection), 0.0f), 16);
     float specular = specAmount * specularLight;
 
-    return (texture(diffuse0, texCoord) * (diffuse + ambient) + texture(specular0, texCoord).r * specular) * lightColor;
+    // Use material color when no diffuse texture exists
+    vec4 albedo = materialColor;
+
+    if (hasDiffuseTexture == 1)
+        albedo *= texture(diffuse0, texCoord);
+
+    return (albedo * (diffuse + ambient) + texture(specular0, texCoord).r * specular) * lightColor;
+    // return (texture(diffuse0, texCoord) * (diffuse + ambient) + texture(specular0, texCoord).r * specular) * lightColor;
 
 }
 
