@@ -100,6 +100,9 @@ qt_add_executable(Resin
 
     src/nodeeditor/data/NumberData.h
     src/nodeeditor/numbersourcenode.h src/nodeeditor/numbersourcenode.cpp
+    src/nodeeditor/multiplynode.h src/nodeeditor/multiplynode.cpp
+    src/nodeeditor/displaynode.h src/nodeeditor/displaynode.cpp
+    src/nodeeditor/NodeWidgetStyle.h
 )
 
 target_link_libraries(Resin

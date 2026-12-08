@@ -13,6 +13,9 @@ protected:
     void drawBackground(QPainter *painter, const QRectF &r) override;
 
 private:
-    QPixmap createDotPattern();
-    QPixmap m_pattern;
+    void rebuildTile(int sizePx, qreal scale, qreal dpr);
+
+    QPixmap m_tile;
+    int     m_tileSize = 0;
+    qreal   m_tileDpr  = 0.0;
 };

@@ -1,5 +1,6 @@
 #include "NumberSourceNode.h"
 #include "data/NumberData.h"
+#include "NodeWidgetStyle.h"
 
 #include <QLineEdit>
 #include <QDoubleValidator>
@@ -71,6 +72,7 @@ QWidget *NumberSourceNode::embeddedWidget()
     if (!m_floatBox)
     {
         m_floatBox = new QLineEdit();
+        m_floatBox->setStyleSheet(nodeWidgetStyleSheet());
 
         auto *validator = new QDoubleValidator(
             -1000000.0,
