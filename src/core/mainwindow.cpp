@@ -51,7 +51,7 @@ MainWindow::MainWindow(QWidget *parent)
     // the user the possibility to show the dock widget if it has been closed
     // Add the dock widget to the top dock widget area
     m_DockManager->addDockWidget(ads::TopDockWidgetArea, DockWidget);
-    m_DockManager->addDockWidget(ads::RightDockWidgetArea, NodeEditorDock);
+    m_DockManager->addDockWidget(ads::BottomDockWidgetArea, NodeEditorDock);
 
     viewsMenu->addAction(DockWidget->toggleViewAction());
     viewsMenu->addAction(NodeEditorDock->toggleViewAction());

@@ -1,12 +1,15 @@
+
 #ifndef NODEEDITORWIDGET_H
 #define NODEEDITORWIDGET_H
 
 #include <QWidget>
+#include <memory>
 
-#include <QtNodes/BasicGraphicsScene>
-#include <QtNodes/GraphicsView>
+#include <QtNodes/DataFlowGraphModel>
+#include <QtNodes/NodeDelegateModelRegistry>
+#include <QtNodes/DataFlowGraphicsScene>
 
-class SimpleGraphModel;
+class DottedGraphicsView;
 
 class NodeEditorWidget : public QWidget
 {
@@ -17,9 +20,11 @@ public:
     ~NodeEditorWidget() override = default;
 
 private:
-    SimpleGraphModel *m_model = nullptr;
-    QtNodes::BasicGraphicsScene *m_scene = nullptr;
-    QtNodes::GraphicsView *m_view = nullptr;
+    std::shared_ptr<QtNodes::NodeDelegateModelRegistry> m_registry;
+
+    QtNodes::DataFlowGraphModel *m_model = nullptr;
+    QtNodes::DataFlowGraphicsScene *m_scene = nullptr;
+    DottedGraphicsView *m_view = nullptr;
 };
 
 #endif // NODEEDITORWIDGET_H

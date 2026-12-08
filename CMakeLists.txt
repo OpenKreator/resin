@@ -94,10 +94,12 @@ qt_add_executable(Resin
     src/rendering/model/model.cpp
 
     # Node Editor
-    src/nodeeditor/SimpleGraphModel.hpp
-    src/nodeeditor/SimpleGraphModel.cpp
     src/nodeeditor/nodeeditorwidget.h
     src/nodeeditor/nodeeditorwidget.cpp
+    src/nodeeditor/dottedgraphicsview.h src/nodeeditor/dottedgraphicsview.cpp
+
+    src/nodeeditor/data/NumberData.h
+    src/nodeeditor/numbersourcenode.h src/nodeeditor/numbersourcenode.cpp
 )
 
 target_link_libraries(Resin
