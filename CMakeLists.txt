@@ -103,6 +103,10 @@ qt_add_executable(Resin
     src/nodeeditor/multiplynode.h src/nodeeditor/multiplynode.cpp
     src/nodeeditor/displaynode.h src/nodeeditor/displaynode.cpp
     src/nodeeditor/NodeWidgetStyle.h
+
+    # Styling
+    themes/ThemeManager.cpp
+    themes/ThemeManager.h
 )
 
 target_link_libraries(Resin
@@ -117,6 +121,12 @@ target_link_libraries(Resin
         ads::qtadvanceddocking
         assimp::assimp
         QtNodes::QtNodes
+)
+
+qt_add_resources(Resin "resin_resources"
+    PREFIX "/"
+    FILES
+        themes/dark_theme.qss
 )
 
 target_include_directories(Resin PRIVATE

@@ -1,0 +1,7 @@
+<RCC>
+    <qresource prefix="/">
+        <file alias="themes/dark_theme.qss">
+            themes/dark_theme.qss
+        </file>
+    </qresource>
+</RCC>

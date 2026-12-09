@@ -1,6 +1,7 @@
 #include "../include/resin/core/mainwindow.h"
 #include "../ui/ui_mainwindow.h"
 #include "../include/resin/rendering/glwidget.h"
+#include "../themes/ThemeManager.h"
 
 #include <QtOpenGLWidgets/QtOpenGLWidgets>
 #include <iostream>
@@ -8,7 +9,7 @@
 
 #include <QFileDialog>
 #include <QMenuBar>
-
+#include <QSplitter>
 #include <QtNodes/Version>
 #include <QDebug>
 
@@ -19,6 +20,7 @@ MainWindow::MainWindow(QWidget *parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
+    ThemeManager::ApplyDarkTheme();
 
     // Top bar / menu bar action
     QMenu* fileMenu = menuBar()->addMenu("File");
@@ -29,32 +31,58 @@ MainWindow::MainWindow(QWidget *parent)
     connect(importModelAction, &QAction::triggered, this, &MainWindow::importModel);
     fileMenu->addAction(importModelAction);
 
+    // Configure ADS before creating the dock manager
+    ads::CDockManager::setConfigFlag(ads::CDockManager::OpaqueSplitterResize, true);
+    ads::CDockManager::setConfigFlag(ads::CDockManager::FocusHighlighting, true);
+    ads::CDockManager::setConfigFlag(ads::CDockManager::EqualSplitOnInsertion, false);
+    // setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    // setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_DockManager = new ads::CDockManager(this);
+
+    // Create example content label - this can be any application specific
+    // Any qtwidget object can be set in a dockwidget
+    // Create a dock widget with the title Label 1 and set the created label
+    // as the dock widget content
+    gLWidget = new GLWidget(this);
+
+    ads::CDockWidget* SceneDock =
+        m_DockManager->createDockWidget("Scene");
+
+    SceneDock->setWidget(gLWidget);
+
+    // this must be the first dock added
+    ads::CDockAreaWidget* CentralArea = m_DockManager->setCentralWidget(SceneDock);
+
+    // Example Asset browser
+    QWidget* assetsWidget = new QWidget();
+    ads::CDockWidget* AssetsDock = m_DockManager->createDockWidget("Assets");
+    AssetsDock->setWidget(assetsWidget);
+    m_DockManager->addDockWidget(ads::LeftDockWidgetArea, AssetsDock, CentralArea);
+
+    // Example Properties browser
+    QWidget* propertiesWidget = new QWidget();
+    ads::CDockWidget* PropertiesDock = m_DockManager->createDockWidget("Properties");
+    PropertiesDock->setWidget(propertiesWidget);
+    m_DockManager->addDockWidget(ads::RightDockWidgetArea, PropertiesDock, CentralArea);
 
     // Node editor initaliazation
     qDebug() << "QtNodes version:" << QTNODES_VERSION_STR;
-    NodeEditorWidget *nodeEditor = new NodeEditorWidget(this);
-    ads::CDockWidget *NodeEditorDock = m_DockManager->createDockWidget("Node Editor");
+    NodeEditorWidget* nodeEditor = new NodeEditorWidget(this);
+    ads::CDockWidget* NodeEditorDock = m_DockManager->createDockWidget("Node Editor");
     NodeEditorDock->setWidget(nodeEditor);
+    m_DockManager->addDockWidget(ads::BottomDockWidgetArea, NodeEditorDock, CentralArea);
 
-    // Create example content label - this can be any application specific
-    // widget
-    // Any qtwidget object can be set in a dockwidget
-    gLWidget = new GLWidget(this);
-
-    // Create a dock widget with the title Label 1 and set the created label
-    // as the dock widget content
-    ads::CDockWidget* DockWidget = m_DockManager->createDockWidget("Scene");
-    DockWidget->setWidget(gLWidget);
-
-    // Add the toggleViewAction of the dock widget to the menu to give
-    // the user the possibility to show the dock widget if it has been closed
-    // Add the dock widget to the top dock widget area
-    m_DockManager->addDockWidget(ads::TopDockWidgetArea, DockWidget);
-    m_DockManager->addDockWidget(ads::BottomDockWidgetArea, NodeEditorDock);
-
-    viewsMenu->addAction(DockWidget->toggleViewAction());
+    viewsMenu->addAction(SceneDock->toggleViewAction());
+    viewsMenu->addAction(AssetsDock->toggleViewAction());
+    viewsMenu->addAction(PropertiesDock->toggleViewAction());
     viewsMenu->addAction(NodeEditorDock->toggleViewAction());
+
+    // Resize elements
+    gLWidget->setMinimumSize(400, 300);
+    resize(1600, 1000);
+    assetsWidget->setMinimumWidth(180);
+    propertiesWidget->setMinimumWidth(220);
+    nodeEditor->setMinimumHeight(100);
 
     setWindowTitle("Resin - 3D Model Painter");
 

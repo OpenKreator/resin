@@ -150,7 +150,7 @@ void GLWidget::paintGL()
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
     //camera->Inputs(keys);
-    camera->UpdateMatrix(45.0f, 0.1f, 100.0f);
+    camera->UpdateMatrix(25.0f, 0.1f, 100.0f);
 
     //floor->Draw(*shader, *camera);
     light->Draw(*lightShader, *camera);

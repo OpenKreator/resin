@@ -1,0 +1,15 @@
+* {
+    font-family: "Segoe UI";
+    font-size: 10pt;
+}
+
+QWidget {
+    background-color: #181818;
+    color: #E0E3EA;
+    selection-background-color: #181818;
+    selection-color: #FFFFFF;
+}
+
+QMainWindow {
+    background-color: #181818;
+}
