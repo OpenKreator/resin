@@ -12,7 +12,7 @@
 enum class TextureType
 {
     BaseColor,
-    //Normal,
+    Normal,
     Metallic,
     Roughness,
     //AmbientOcclusion,

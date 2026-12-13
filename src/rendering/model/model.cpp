@@ -18,7 +18,7 @@ void Model::loadModel(const std::string& path)
 
     const aiScene* scene = import.ReadFile(
         path,
-        aiProcess_Triangulate | aiProcess_FlipUVs
+        aiProcess_Triangulate | aiProcess_FlipUVs | aiProcess_GenNormals | aiProcess_CalcTangentSpace
         );
 
     if (!scene ||
@@ -95,6 +95,25 @@ std::unique_ptr<Mesh> Model::processMesh(
         else
         {
             vertex.texUV = glm::vec2(0.0f);
+        }
+        if (mesh->HasTangentsAndBitangents())
+        {
+            vertex.tangent = glm::vec3(
+                mesh->mTangents[i].x,
+                mesh->mTangents[i].y,
+                mesh->mTangents[i].z
+                );
+
+            vertex.bitangent = glm::vec3(
+                mesh->mBitangents[i].x,
+                mesh->mBitangents[i].y,
+                mesh->mBitangents[i].z
+                );
+        }
+        else
+        {
+            vertex.tangent = glm::vec3(0.0f);
+            vertex.bitangent = glm::vec3(0.0f);
         }
 
         vertices.push_back(vertex);

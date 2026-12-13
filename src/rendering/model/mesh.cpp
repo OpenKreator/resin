@@ -11,10 +11,12 @@ Mesh::Mesh(QOpenGLFunctions_3_3_Core* gl, std::vector<Vertex>& vertices, std::ve
     VBO = std::make_unique<::VBO>(gl, this->vertices);
     EBO = std::make_unique<::EBO>(gl, this->indices);
 
-    VAO.LinkAttrib(0, 3, GL_FLOAT, false, sizeof(Vertex), 0);
-    VAO.LinkAttrib(1, 3, GL_FLOAT, false, sizeof(Vertex), 3 * sizeof(float));
-    VAO.LinkAttrib(2, 3, GL_FLOAT, false, sizeof(Vertex), 6 * sizeof(float));
-    VAO.LinkAttrib(3, 2, GL_FLOAT, false, sizeof(Vertex), 9 * sizeof(float));
+    VAO.LinkAttrib(0, 3, GL_FLOAT, false, sizeof(Vertex), offsetof(Vertex, position));
+    VAO.LinkAttrib(1, 3, GL_FLOAT, false, sizeof(Vertex), offsetof(Vertex, normal));
+    VAO.LinkAttrib(2, 3, GL_FLOAT, false, sizeof(Vertex), offsetof(Vertex, color));
+    VAO.LinkAttrib(3, 2, GL_FLOAT, false, sizeof(Vertex), offsetof(Vertex, texUV));
+    VAO.LinkAttrib(4, 3, GL_FLOAT, false, sizeof(Vertex), offsetof(Vertex, tangent));
+    VAO.LinkAttrib(5, 3, GL_FLOAT, false, sizeof(Vertex), offsetof(Vertex, bitangent));
 
     VAO.Unbind();
     VBO->Unbind();
@@ -33,6 +35,9 @@ void Mesh::Draw(Shader& shader, Camera& camera)
     float roughness = 0.5f;
 
     bool hasBaseColorTexture = false;
+    bool hasMetallicTexture = false;
+    bool hasRoughnessTexture = false;
+    bool hasNormalTexture = false;
 
     if (material)
     {
@@ -40,34 +45,62 @@ void Mesh::Draw(Shader& shader, Camera& camera)
         metallic = material->metallic;
         roughness = material->roughness;
 
-        // Base color texture uses texture unit 0.
-        auto baseColorTexture =
-            material->GetTexture(TextureType::BaseColor);
-
+        // Base color texture
+        auto baseColorTexture = material->GetTexture(TextureType::BaseColor);
         if (baseColorTexture)
         {
-            baseColorTexture->texUnit(
-                shader,
-                "diffuse0",
-                0
-                );
-
+            baseColorTexture->texUnit(shader, "diffuse0", 0);
             baseColorTexture->Bind();
-
             hasBaseColorTexture = true;
+        }
+
+        auto metallicTexture = material->GetTexture(TextureType::Metallic);
+        if (metallicTexture)
+        {
+            metallicTexture->texUnit(shader, "metallic0", 1);
+            metallicTexture->Bind();
+            hasMetallicTexture = true;
+        }
+
+        auto roughnessTexture = material->GetTexture(TextureType::Roughness);
+        if (roughnessTexture)
+        {
+            roughnessTexture->texUnit(shader, "roughness0", 2);
+            roughnessTexture->Bind();
+            hasRoughnessTexture = true;
+        }
+
+        auto normalTexture = material->GetTexture(TextureType::Normal);
+        if (normalTexture)
+        {
+            normalTexture->texUnit(shader, "normal0", 3);
+            normalTexture->Bind();
+            hasNormalTexture = true;
         }
     }
 
-    // Material uniforms.
-    GLint location = gl->glGetUniformLocation(
-        shader.id,
-        "materialColor"
-        );
+    // Material uniforms
+    auto setFloat = [&](const char* name, float value)
+    {
+        GLint loc = gl->glGetUniformLocation(shader.id, name);
+        if (loc >= 0)
+            gl->glUniform1f(loc, value);
+    };
 
-    if (location >= 0)
+    auto setInt = [&](const char* name, int value)
+    {
+        GLint loc = gl->glGetUniformLocation(shader.id, name);
+        if (loc >= 0)
+            gl->glUniform1i(loc, value);
+    };
+
+    GLint colorLoc =
+        gl->glGetUniformLocation(shader.id, "materialColor");
+
+    if (colorLoc >= 0)
     {
         gl->glUniform4f(
-            location,
+            colorLoc,
             baseColor.r,
             baseColor.g,
             baseColor.b,
@@ -75,46 +108,17 @@ void Mesh::Draw(Shader& shader, Camera& camera)
             );
     }
 
-    location = gl->glGetUniformLocation(shader.id, "metallic");
+    setFloat("metallic", metallic);
+    setFloat("roughness", roughness);
 
-    if (location >= 0)
-    {
-        gl->glUniform1f(location, metallic);
-    }
+    setInt("hasDiffuseTexture", hasBaseColorTexture ? 1 : 0);
+    setInt("hasMetallicTexture", hasMetallicTexture ? 1 : 0);
+    setInt("hasRoughnessTexture", hasRoughnessTexture ? 1 : 0);
+    setInt("hasNormalTexture", hasNormalTexture ? 1 : 0);
 
-    location = gl->glGetUniformLocation(shader.id, "roughness");
-
-    if (location >= 0)
-    {
-        gl->glUniform1f(location, roughness);
-    }
-
-    // Tell the fragment shader whether a base color texture exists.
-    location = gl->glGetUniformLocation(
-        shader.id,
-        "hasDiffuseTexture"
-        );
-
-    if (location >= 0)
-    {
-        gl->glUniform1i(
-            location,
-            hasBaseColorTexture ? 1 : 0
-            );
-    }
-
-    // Camera position for lighting calculations.
-    location = gl->glGetUniformLocation(shader.id, "camPos");
-
-    if (location >= 0)
-    {
-        gl->glUniform3f(
-            location,
-            camera.Position.x,
-            camera.Position.y,
-            camera.Position.z
-            );
-    }
+    GLint camLoc = gl->glGetUniformLocation(shader.id, "camPos");
+    if (camLoc >= 0)
+        gl->glUniform3f(camLoc, camera.Position.x, camera.Position.y, camera.Position.z);
 
     camera.Matrix(shader, "camMatrix");
 

@@ -81,11 +81,43 @@ void GLWidget::initializeGL()
     // Vertices coordinates
     Vertex vertices[] =
         {
-            // COORDINATES / NORMALS / COLORS / TEXTURE COORDINATES
-        Vertex{glm::vec3(-1.0f, 0.0f,  1.0f), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec2(0.0f, 0.0f)},
-        Vertex{glm::vec3(-1.0f, 0.0f, -1.0f), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec2(0.0f, 1.0f)},
-        Vertex{glm::vec3( 1.0f, 0.0f, -1.0f), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec2(1.0f, 1.0f)},
-        Vertex{glm::vec3( 1.0f, 0.0f,  1.0f), glm::vec3(0.0f, 1.0f, 0.0f), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec2(1.0f, 0.0f)}
+            // Position, Normal, Color, UV, Tangent, Bitangent
+
+            Vertex{
+                glm::vec3(-1.0f, 0.0f,  1.0f),
+                glm::vec3(0.0f, 1.0f, 0.0f),
+                glm::vec3(1.0f),
+                glm::vec2(0.0f, 0.0f),
+                glm::vec3(1.0f, 0.0f, 0.0f),
+                glm::vec3(0.0f, 0.0f, -1.0f)
+            },
+
+            Vertex{
+                glm::vec3(-1.0f, 0.0f, -1.0f),
+                glm::vec3(0.0f, 1.0f, 0.0f),
+                glm::vec3(1.0f),
+                glm::vec2(0.0f, 1.0f),
+                glm::vec3(1.0f, 0.0f, 0.0f),
+                glm::vec3(0.0f, 0.0f, -1.0f)
+            },
+
+            Vertex{
+                glm::vec3(1.0f, 0.0f, -1.0f),
+                glm::vec3(0.0f, 1.0f, 0.0f),
+                glm::vec3(1.0f),
+                glm::vec2(1.0f, 1.0f),
+                glm::vec3(1.0f, 0.0f, 0.0f),
+                glm::vec3(0.0f, 0.0f, -1.0f)
+            },
+
+            Vertex{
+                glm::vec3(1.0f, 0.0f, 1.0f),
+                glm::vec3(0.0f, 1.0f, 0.0f),
+                glm::vec3(1.0f),
+                glm::vec2(1.0f, 0.0f),
+                glm::vec3(1.0f, 0.0f, 0.0f),
+                glm::vec3(0.0f, 0.0f, -1.0f)
+            }
         };
 
     // Indices for vertices order
@@ -95,34 +127,37 @@ void GLWidget::initializeGL()
             0, 2, 3
         };
 
-    // Textures
-    auto floorMaterial = std::make_shared<Material>();
-
-    floorMaterial->name = "Floor";
-    floorMaterial->baseColor = glm::vec4(1.0f);
-    floorMaterial->metallic = 0.0f;
-    floorMaterial->roughness = 1.0f;
-
-    auto redMaterial = std::make_shared<Material>();
-    redMaterial->name = "Red Material";
-    redMaterial->baseColor = glm::vec4(1.0f, 0.0f, 0.0f, 1.0f);
-    redMaterial->roughness = 0.8f;
-
-    auto blueMaterial = std::make_shared<Material>();
-    blueMaterial->name = "Blue Material";
-    blueMaterial->baseColor = glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
-    blueMaterial->roughness = 0.0f;
 
     std::string parentDir = std::string(TEXTURE_DIR) + "/";
     auto floorTexture = std::make_shared<Texture>(gl, (parentDir + "planks.png").c_str(), "diffuse", 0,  GL_RGBA, GL_UNSIGNED_BYTE);
 
+    // Textures
+    auto floorMaterial = std::make_shared<Material>();
+    floorMaterial->name = "Floor";
+    floorMaterial->baseColor = glm::vec4(1.0f);
+    floorMaterial->metallic = 0.0f;
+    floorMaterial->roughness = 1.0f;
     floorMaterial->SetTexture(TextureType::BaseColor, floorTexture);
+
+    auto testMaterial = std::make_shared<Material>();
+    testMaterial->name = "PBR Test Material";
+    testMaterial->baseColor = glm::vec4(1.0f);
+    testMaterial->metallic = 0.0f;
+    testMaterial->roughness = 0.8f;
+    auto baseTexture = std::make_shared<Texture>(gl, (parentDir + "PavingStones021_4K-PNG_Color.png").c_str(), "basecolor", 0, GL_RGBA, GL_UNSIGNED_BYTE);
+    //auto metallicTexture = std::make_shared<Texture>(gl, (parentDir + "metallic.png").c_str(), "metallic", 1, GL_RED, GL_UNSIGNED_BYTE);
+    auto roughnessTexture = std::make_shared<Texture>(gl, (parentDir + "PavingStones021_4K-PNG_Roughness.png").c_str(), "roughness", 2, GL_RED, GL_UNSIGNED_BYTE);
+    auto normalTexture  = std::make_shared<Texture>(gl, (parentDir + "PavingStones021_4K-PNG_NormalGL.png").c_str(), "normal", 3, GL_RGB, GL_UNSIGNED_BYTE);
+    testMaterial->SetTexture(TextureType::BaseColor, baseTexture);
+    //testMaterial->SetTexture(TextureType::Metallic, metallicTexture);
+    testMaterial->SetTexture(TextureType::Roughness, roughnessTexture);
+    testMaterial->SetTexture(TextureType::Normal, normalTexture);
 
     // Mesh
     shader = new Shader(gl, "default.vert", "default.frag");
     std::vector <Vertex> verts(vertices, vertices + sizeof(vertices) / sizeof(Vertex));
     std::vector <GLuint> ind(indices, indices + sizeof(indices) / sizeof(GLuint));
-    floor = std::make_unique<Mesh>(gl, verts, ind, blueMaterial);
+    floor = std::make_unique<Mesh>(gl, verts, ind, testMaterial);
 
     // Light
     lightShader = new Shader(gl, "light.vert", "light.frag");
@@ -158,7 +193,7 @@ void GLWidget::initializeGL()
 
     camera = new Camera(this, 800, 800, glm::vec3(0.0f, 0.0f, 2.0f));
 
-    LoadModel(std::string(MODELS_DIR) + "/sphere.obj");
+    //LoadModel(std::string(MODELS_DIR) + "/sphere.obj");
 }
 
 void GLWidget::paintGL()
