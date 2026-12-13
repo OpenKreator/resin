@@ -30,12 +30,17 @@ public:
 private:
     // Model data
     vector<std::unique_ptr<Mesh>> meshes;
+
+    // One shared Material for each Assimp material index
+    std::vector<std::shared_ptr<Material>> materials;
+
     string directory;
 
-    void loadModel(string path);
+    void loadModel(const std::string& path);
     void processNode(aiNode *node, const aiScene *scene);
     std::unique_ptr<Mesh> processMesh(aiMesh* mesh, const aiScene* scene);
-    vector<Texture> loadMaterialTextures(aiMaterial *mat, aiTextureType type, string typeName);
+    std::shared_ptr<Material> processMaterial(aiMaterial* material, unsigned int materialIndex);
+    std::shared_ptr<Texture> loadMaterialTexture(aiMaterial* material, aiTextureType type, const char* typeName);
 };
 
 #endif // MODEL_H

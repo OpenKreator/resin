@@ -14,10 +14,15 @@ uniform mat4 camMatrix;
 uniform mat4 model;
 
 void main(){
-    crntPos = vec3(model* vec4(aPos, 1.0f));
+    vec4 worldPos = model * vec4(aPos, 1.0);
+    crntPos = worldPos.xyz;
 
-    gl_Position = camMatrix * vec4(crntPos, 1.0);
+    mat3 normalMatrix = mat3(transpose(inverse(model)));
+
+    normal = normalize(normalMatrix * aNormal);
+
+    gl_Position = camMatrix * worldPos;
+
     color = aColor;
     texCoord = aTex;
-    normal = aNormal;
 }

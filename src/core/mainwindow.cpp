@@ -54,6 +54,7 @@ MainWindow::MainWindow(QWidget *parent)
     ads::CDockAreaWidget* CentralArea = m_DockManager->setCentralWidget(SceneDock);
 
     // Example Asset browser
+    /*
     QWidget* assetsWidget = new QWidget();
     ads::CDockWidget* AssetsDock = m_DockManager->createDockWidget("Assets");
     AssetsDock->setWidget(assetsWidget);
@@ -71,18 +72,23 @@ MainWindow::MainWindow(QWidget *parent)
     ads::CDockWidget* NodeEditorDock = m_DockManager->createDockWidget("Node Editor");
     NodeEditorDock->setWidget(nodeEditor);
     m_DockManager->addDockWidget(ads::BottomDockWidgetArea, NodeEditorDock, CentralArea);
+    */
 
     viewsMenu->addAction(SceneDock->toggleViewAction());
+    /*
     viewsMenu->addAction(AssetsDock->toggleViewAction());
     viewsMenu->addAction(PropertiesDock->toggleViewAction());
     viewsMenu->addAction(NodeEditorDock->toggleViewAction());
+    */
 
     // Resize elements
     gLWidget->setMinimumSize(400, 300);
     resize(1600, 1000);
+    /*
     assetsWidget->setMinimumWidth(180);
     propertiesWidget->setMinimumWidth(220);
     nodeEditor->setMinimumHeight(100);
+    */
 
     setWindowTitle("Resin - 3D Model Painter");
 

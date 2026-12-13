@@ -4,67 +4,24 @@ out vec4 FragColor;
 
 in vec3 color;
 in vec2 texCoord;
-
 in vec3 normal;
 in vec3 crntPos;
 
 uniform sampler2D diffuse0;
-uniform sampler2D specular0;
+uniform sampler2D metallic0; // Not hooked up
+uniform sampler2D roughness0;
 
 uniform vec4 lightColor;
 uniform vec3 lightPos;
 uniform vec3 camPos;
 uniform vec4 materialColor;
 
+uniform float roughness;
+uniform float metallic;
+
 uniform int hasDiffuseTexture;
-
-vec4 pointLight()
-{
-    vec3 lightVec = lightPos - crntPos;
-    float dist = length(lightVec);
-    float a = 1;
-    float b = 0.04;
-    float inten = 1.0f / (a * dist * dist + b * dist + 1.0f);
-
-    float ambient = 0.20f;
-
-    vec3 norm = normalize(normal);
-    vec3 lightDirection = normalize(lightVec);
-
-    float diffuse = max(dot(norm, lightDirection), 0.0f);
-
-    float specularLight = 0.50f;
-    vec3 viewDirection = normalize(camPos - crntPos);
-    vec3 reflectionDirection = reflect(-lightDirection, norm);
-    float specAmount = pow(max(dot(viewDirection, reflectionDirection), 0.0f), 16);
-    float specular = specAmount * specularLight;
-
-    return (texture(diffuse0, texCoord) * (diffuse * inten + ambient) + texture(specular0, texCoord).r * specular * inten) * lightColor;
-}
-
-vec4 spotLight()
-{
-    float outerCone = 0.90f;
-    float innerCone = 0.95f;
-
-    float ambient = 0.20f;
-
-    vec3 norm = normalize(normal);
-    vec3 lightDirection = normalize(lightPos - crntPos);
-
-    float diffuse = max(dot(norm, lightDirection), 0.0f);
-
-    float specularLight = 0.50f;
-    vec3 viewDirection = normalize(camPos - crntPos);
-    vec3 reflectionDirection = reflect(-lightDirection, norm);
-    float specAmount = pow(max(dot(viewDirection, reflectionDirection), 0.0f), 16);
-    float specular = specAmount * specularLight;
-
-    float angle = dot(vec3(0.0f, -1.0f, 0.0f), -lightDirection);
-    float inten = clamp((angle - outerCone) / (innerCone - outerCone), 0.0f, 1.0f);
-
-    return (texture(diffuse0, texCoord) * (diffuse * inten + ambient) + texture(specular0, texCoord).r * specular * inten) * lightColor;
-}
+uniform int hasRoughnessTexture;
+uniform int hasMetallicTexture;
 
 vec4 directionalLight()
 {
@@ -72,24 +29,39 @@ vec4 directionalLight()
 
     vec3 norm = normalize(normal);
     vec3 lightDirection = normalize(vec3(1.0f, 1.0f, 0.0f));
+
     float diffuse = max(dot(norm, lightDirection), 0.0f);
 
-    float specularLight = 0.50f;
     vec3 viewDirection = normalize(camPos - crntPos);
     vec3 reflectionDirection = reflect(-lightDirection, norm);
 
-    float specAmount = pow(max(dot(viewDirection, reflectionDirection), 0.0f), 16);
-    float specular = specAmount * specularLight;
+    float r = clamp(roughness, 0.0, 1.0);
 
-    // Use material color when no diffuse texture exists
+    // Smooth surface = tight highlight.
+    // Rough surface = broad highlight.
+    float shininess = mix(256.0, 2.0, r * r);
+
+    float specAmount = pow(
+        max(dot(viewDirection, reflectionDirection), 0.0),
+        shininess
+    );
+
+    float specularStrength = 0.5f;
+    float specular = specAmount * specularStrength;
+
+    // Base color
     vec4 albedo = materialColor;
 
     if (hasDiffuseTexture == 1)
+    {
         albedo *= texture(diffuse0, texCoord);
+    }
 
-    return (albedo * (diffuse + ambient) + texture(specular0, texCoord).r * specular) * lightColor;
-    // return (texture(diffuse0, texCoord) * (diffuse + ambient) + texture(specular0, texCoord).r * specular) * lightColor;
+    vec3 lighting =
+        albedo.rgb * (diffuse + ambient)
+        + vec3(specular);
 
+    return vec4(lighting * lightColor.rgb, albedo.a * lightColor.a);
 }
 
 void main(){

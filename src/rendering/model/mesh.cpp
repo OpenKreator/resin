@@ -1,11 +1,9 @@
 #include "../include/resin/rendering/model/mesh.h"
 
-Mesh::Mesh(
-    QOpenGLFunctions_3_3_Core* gl, std::vector<Vertex>& vertices, std::vector<GLuint>& indices, std::vector<Texture> textures, glm::vec4 diffuseColor) : gl(gl),
+Mesh::Mesh(QOpenGLFunctions_3_3_Core* gl, std::vector<Vertex>& vertices, std::vector<GLuint>& indices, std::shared_ptr<Material> material) : gl(gl),
     vertices(vertices),
     indices(indices),
-    textures(std::move(textures)),
-    diffuseColor(diffuseColor),
+    material(std::move(material)),
     VAO(gl)
 {
     VAO.Bind();
@@ -19,9 +17,7 @@ Mesh::Mesh(
     VAO.LinkAttrib(3, 2, GL_FLOAT, false, sizeof(Vertex), 9 * sizeof(float));
 
     VAO.Unbind();
-
     VBO->Unbind();
-    // Don't unbind the EBO while the VAO is bound. Causes errors XD
 }
 
 Mesh::~Mesh() = default;
@@ -31,49 +27,103 @@ void Mesh::Draw(Shader& shader, Camera& camera)
     shader.Activate();
     VAO.Bind();
 
-    gl->glUniform4f(
-        gl->glGetUniformLocation(shader.id, "materialColor"),
-        diffuseColor.r,
-        diffuseColor.g,
-        diffuseColor.b,
-        diffuseColor.a
-        );
+    // Defaults in case this mesh has no material.
+    glm::vec4 baseColor(1.0f);
+    float metallic = 0.0f;
+    float roughness = 0.5f;
 
-    unsigned int numDiffuse = 0;
-    unsigned int numSpecular = 0;
-    bool hasDiffuseTexture = false;
+    bool hasBaseColorTexture = false;
 
-    for (unsigned int i = 0; i < textures.size(); i++)
+    if (material)
     {
-        std::string type = textures[i].type;
-        std::string num;
+        baseColor = material->baseColor;
+        metallic = material->metallic;
+        roughness = material->roughness;
 
-        if (type == "diffuse")
-        {
-            num = std::to_string(numDiffuse++);
-            hasDiffuseTexture = true;
-        }
-        else if (type == "specular")
-        {
-            num = std::to_string(numSpecular++);
-        }
-        else
-        {
-            continue;
-        }
+        // Base color texture uses texture unit 0.
+        auto baseColorTexture =
+            material->GetTexture(TextureType::BaseColor);
 
-        textures[i].texUnit(shader, (type + num).c_str(), i);
-        textures[i].Bind();
+        if (baseColorTexture)
+        {
+            baseColorTexture->texUnit(
+                shader,
+                "diffuse0",
+                0
+                );
+
+            baseColorTexture->Bind();
+
+            hasBaseColorTexture = true;
+        }
     }
 
-    gl->glUniform1i(
-        gl->glGetUniformLocation(shader.id, "hasDiffuseTexture"),
-        hasDiffuseTexture ? 1 : 0
+    // Material uniforms.
+    GLint location = gl->glGetUniformLocation(
+        shader.id,
+        "materialColor"
         );
 
-    gl->glUniform3f(gl->glGetUniformLocation(shader.id, "camPos"), camera.Position.x, camera.Position.y, camera.Position.z);
+    if (location >= 0)
+    {
+        gl->glUniform4f(
+            location,
+            baseColor.r,
+            baseColor.g,
+            baseColor.b,
+            baseColor.a
+            );
+    }
+
+    location = gl->glGetUniformLocation(shader.id, "metallic");
+
+    if (location >= 0)
+    {
+        gl->glUniform1f(location, metallic);
+    }
+
+    location = gl->glGetUniformLocation(shader.id, "roughness");
+
+    if (location >= 0)
+    {
+        gl->glUniform1f(location, roughness);
+    }
+
+    // Tell the fragment shader whether a base color texture exists.
+    location = gl->glGetUniformLocation(
+        shader.id,
+        "hasDiffuseTexture"
+        );
+
+    if (location >= 0)
+    {
+        gl->glUniform1i(
+            location,
+            hasBaseColorTexture ? 1 : 0
+            );
+    }
+
+    // Camera position for lighting calculations.
+    location = gl->glGetUniformLocation(shader.id, "camPos");
+
+    if (location >= 0)
+    {
+        gl->glUniform3f(
+            location,
+            camera.Position.x,
+            camera.Position.y,
+            camera.Position.z
+            );
+    }
+
     camera.Matrix(shader, "camMatrix");
 
-    // Draw the actual mesh
-    glDrawElements(GL_TRIANGLES, indices.size(), GL_UNSIGNED_INT, 0);
+    gl->glDrawElements(
+        GL_TRIANGLES,
+        static_cast<GLsizei>(indices.size()),
+        GL_UNSIGNED_INT,
+        nullptr
+        );
+
+    VAO.Unbind();
 }

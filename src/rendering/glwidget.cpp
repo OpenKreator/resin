@@ -96,24 +96,42 @@ void GLWidget::initializeGL()
         };
 
     // Textures
-    // Parent path
+    auto floorMaterial = std::make_shared<Material>();
+
+    floorMaterial->name = "Floor";
+    floorMaterial->baseColor = glm::vec4(1.0f);
+    floorMaterial->metallic = 0.0f;
+    floorMaterial->roughness = 1.0f;
+
+    auto redMaterial = std::make_shared<Material>();
+    redMaterial->name = "Red Material";
+    redMaterial->baseColor = glm::vec4(1.0f, 0.0f, 0.0f, 1.0f);
+    redMaterial->roughness = 0.8f;
+
+    auto blueMaterial = std::make_shared<Material>();
+    blueMaterial->name = "Blue Material";
+    blueMaterial->baseColor = glm::vec4(0.0f, 0.0f, 1.0f, 1.0f);
+    blueMaterial->roughness = 0.0f;
+
     std::string parentDir = std::string(TEXTURE_DIR) + "/";
-    std::vector<Texture> tex;
-    tex.emplace_back(gl, (parentDir + "planks.png").c_str(), "diffuse", 0, GL_RGBA, GL_UNSIGNED_BYTE);
-    tex.emplace_back(gl, (parentDir + "planksSpec.png").c_str(), "specular", 1, GL_RED, GL_UNSIGNED_BYTE);
+    auto floorTexture = std::make_shared<Texture>(gl, (parentDir + "planks.png").c_str(), "diffuse", 0,  GL_RGBA, GL_UNSIGNED_BYTE);
+
+    floorMaterial->SetTexture(TextureType::BaseColor, floorTexture);
 
     // Mesh
     shader = new Shader(gl, "default.vert", "default.frag");
     std::vector <Vertex> verts(vertices, vertices + sizeof(vertices) / sizeof(Vertex));
     std::vector <GLuint> ind(indices, indices + sizeof(indices) / sizeof(GLuint));
-    floor = std::make_unique<Mesh>(gl, verts, ind, std::move(tex), glm::vec4(1.0f));
+    floor = std::make_unique<Mesh>(gl, verts, ind, blueMaterial);
 
     // Light
     lightShader = new Shader(gl, "light.vert", "light.frag");
-    std::vector <Vertex> lightVerts;
-    std::vector <GLuint> lightInd;
-    std::vector<Texture> noTex;
-    light = std::make_unique<Mesh>(gl, lightVerts, lightInd, std::move(noTex), glm::vec4(1.0f));
+    std::vector<Vertex> lightVerts;
+    std::vector<GLuint> lightInd;
+    auto lightMaterial = std::make_shared<Material>();
+    lightMaterial->name = "Light";
+    lightMaterial->baseColor = glm::vec4(1.0f);
+    light = std::make_unique<Mesh>(gl, lightVerts, lightInd, lightMaterial);
 
     // We create a light color here
     glm::vec4 lightColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
@@ -152,7 +170,7 @@ void GLWidget::paintGL()
     //camera->Inputs(keys);
     camera->UpdateMatrix(25.0f, 0.1f, 100.0f);
 
-    //floor->Draw(*shader, *camera);
+    floor->Draw(*shader, *camera);
     light->Draw(*lightShader, *camera);
 
     if (model)

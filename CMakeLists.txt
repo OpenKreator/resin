@@ -107,6 +107,7 @@ qt_add_executable(Resin
     # Styling
     themes/ThemeManager.cpp
     themes/ThemeManager.h
+    include/resin/rendering/material.h
 )
 
 target_link_libraries(Resin
