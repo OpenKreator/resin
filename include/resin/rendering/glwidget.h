@@ -27,7 +27,7 @@ public:
     ~GLWidget();
 
     // Model voids
-    void LoadModel(const std::string& path);
+    void LoadModel(const std::string& path, std::shared_ptr<Material> material = nullptr);
 
 protected:
     void initializeGL();

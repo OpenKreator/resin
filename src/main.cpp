@@ -10,6 +10,8 @@ int main(int argc, char *argv[])
     format.setVersion(3, 3);
     format.setProfile(QSurfaceFormat::CoreProfile);
     format.setDepthBufferSize(24);
+    format.setSamples(4);
+    format.setStencilBufferSize(8);
 
     QSurfaceFormat::setDefaultFormat(format);
 

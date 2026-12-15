@@ -17,7 +17,7 @@ class Model
 {
 public:
 
-    Model(QOpenGLFunctions_3_3_Core* gl, const std::string& path) : gl(gl)
+    Model(QOpenGLFunctions_3_3_Core* gl, const std::string& path, std::shared_ptr<Material> overrideMaterial = nullptr) : gl(gl), overrideMaterial(std::move(overrideMaterial))
     {
         loadModel(path);
     }
@@ -33,6 +33,7 @@ private:
 
     // One shared Material for each Assimp material index
     std::vector<std::shared_ptr<Material>> materials;
+    std::shared_ptr<Material> overrideMaterial;
 
     string directory;
 

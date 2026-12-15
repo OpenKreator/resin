@@ -40,19 +40,24 @@ void GLWidget::resizeGL(int w, int h){
     }
 }
 
-void GLWidget::LoadModel(const std::string& path)
+void GLWidget::LoadModel(const std::string& path, std::shared_ptr<Material> material)
 {
     makeCurrent();
 
     try
     {
-        auto newModel = std::make_unique<Model>(static_cast<QOpenGLFunctions_3_3_Core*>(this), path.c_str());
+        auto newModel = std::make_unique<Model>(
+            static_cast<QOpenGLFunctions_3_3_Core*>(this),
+            path.c_str(),
+            material
+            );
 
         model = std::move(newModel);
     }
-    catch(const std::exception& e)
+    catch (const std::exception& e)
     {
-        std::cerr << "Failed to load model: " << e.what() << std::endl;
+        std::cerr << "Failed to load model: "
+                  << e.what() << std::endl;
     }
 
     doneCurrent();
@@ -190,10 +195,11 @@ void GLWidget::initializeGL()
     glUniform3f(glGetUniformLocation(shader->id, "lightPos"), lightPos.x, lightPos.y, lightPos.z);
 
     glEnable(GL_DEPTH_TEST);
+    glEnable(GL_MULTISAMPLE);
 
     camera = new Camera(this, 800, 800, glm::vec3(0.0f, 0.0f, 2.0f));
 
-    //LoadModel(std::string(MODELS_DIR) + "/sphere.obj");
+    LoadModel(std::string(MODELS_DIR) + "/sphere.obj", testMaterial);
 }
 
 void GLWidget::paintGL()
@@ -205,7 +211,7 @@ void GLWidget::paintGL()
     //camera->Inputs(keys);
     camera->UpdateMatrix(25.0f, 0.1f, 100.0f);
 
-    floor->Draw(*shader, *camera);
+    //floor->Draw(*shader, *camera);
     light->Draw(*lightShader, *camera);
 
     if (model)

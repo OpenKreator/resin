@@ -80,11 +80,28 @@ Texture::Texture(QOpenGLFunctions_3_3_Core* gl, const char* image_path, const ch
     unit = slot;
     gl->glBindTexture(GL_TEXTURE_2D, id);
 
-    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_LINEAR);
-    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
     gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+
+    if (QOpenGLContext::currentContext()->hasExtension(
+            QByteArrayLiteral("GL_EXT_texture_filter_anisotropic")))
+    {
+        GLfloat maxAnisotropy = 0.0f;
+
+        gl->glGetFloatv(
+            GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT,
+            &maxAnisotropy
+            );
+
+        gl->glTexParameterf(
+            GL_TEXTURE_2D,
+            GL_TEXTURE_MAX_ANISOTROPY_EXT,
+            maxAnisotropy
+            );
+    }
 
     gl->glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 

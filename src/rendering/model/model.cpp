@@ -130,11 +130,17 @@ std::unique_ptr<Mesh> Model::processMesh(
         }
     }
 
-    // Get the shared material for this mesh.
+    // Select the material for this mesh.
     std::shared_ptr<Material> meshMaterial;
 
-    if (mesh->mMaterialIndex < scene->mNumMaterials)
+    if (overrideMaterial)
     {
+        // Use Resin's custom material.
+        meshMaterial = overrideMaterial;
+    }
+    else if (mesh->mMaterialIndex < scene->mNumMaterials)
+    {
+        // Otherwise, use the imported Assimp material.
         meshMaterial = processMaterial(
             scene->mMaterials[mesh->mMaterialIndex],
             mesh->mMaterialIndex
@@ -142,7 +148,9 @@ std::unique_ptr<Mesh> Model::processMesh(
     }
     else
     {
+        // Fallback material.
         meshMaterial = std::make_shared<Material>();
+        meshMaterial->name = "Default Material";
     }
 
     return std::make_unique<Mesh>(
