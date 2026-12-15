@@ -20,8 +20,7 @@ GLWidget::~GLWidget()
 {
     makeCurrent();
 
-    model.reset();
-    floor.reset();
+    models.clear();
     light.reset();
 
     delete shader;
@@ -42,26 +41,22 @@ void GLWidget::resizeGL(int w, int h){
 
 void GLWidget::LoadModel(const std::string& path, std::shared_ptr<Material> material)
 {
-    makeCurrent();
+    const bool wasCurrent = (QOpenGLContext::currentContext() == context());
+    if (!wasCurrent) makeCurrent();
 
     try
     {
-        auto newModel = std::make_unique<Model>(
+        models.push_back(std::make_unique<Model>(
             static_cast<QOpenGLFunctions_3_3_Core*>(this),
             path.c_str(),
-            material
-            );
-
-        model = std::move(newModel);
+            material));
     }
     catch (const std::exception& e)
     {
-        std::cerr << "Failed to load model: "
-                  << e.what() << std::endl;
+        std::cerr << "Failed to load model: " << e.what() << std::endl;
     }
 
-    doneCurrent();
-
+    if (!wasCurrent) doneCurrent();
     update();
 }
 
@@ -83,56 +78,6 @@ void GLWidget::initializeGL()
     // glClearColor(0.07f, 0.13f, 0.17f, 1);
     glClearColor(0, 0, 0, 1);
 
-    // Vertices coordinates
-    Vertex vertices[] =
-        {
-            // Position, Normal, Color, UV, Tangent, Bitangent
-
-            Vertex{
-                glm::vec3(-1.0f, 0.0f,  1.0f),
-                glm::vec3(0.0f, 1.0f, 0.0f),
-                glm::vec3(1.0f),
-                glm::vec2(0.0f, 0.0f),
-                glm::vec3(1.0f, 0.0f, 0.0f),
-                glm::vec3(0.0f, 0.0f, -1.0f)
-            },
-
-            Vertex{
-                glm::vec3(-1.0f, 0.0f, -1.0f),
-                glm::vec3(0.0f, 1.0f, 0.0f),
-                glm::vec3(1.0f),
-                glm::vec2(0.0f, 1.0f),
-                glm::vec3(1.0f, 0.0f, 0.0f),
-                glm::vec3(0.0f, 0.0f, -1.0f)
-            },
-
-            Vertex{
-                glm::vec3(1.0f, 0.0f, -1.0f),
-                glm::vec3(0.0f, 1.0f, 0.0f),
-                glm::vec3(1.0f),
-                glm::vec2(1.0f, 1.0f),
-                glm::vec3(1.0f, 0.0f, 0.0f),
-                glm::vec3(0.0f, 0.0f, -1.0f)
-            },
-
-            Vertex{
-                glm::vec3(1.0f, 0.0f, 1.0f),
-                glm::vec3(0.0f, 1.0f, 0.0f),
-                glm::vec3(1.0f),
-                glm::vec2(1.0f, 0.0f),
-                glm::vec3(1.0f, 0.0f, 0.0f),
-                glm::vec3(0.0f, 0.0f, -1.0f)
-            }
-        };
-
-    // Indices for vertices order
-    GLuint indices[] =
-        {
-            0, 1, 2,
-            0, 2, 3
-        };
-
-
     std::string parentDir = std::string(TEXTURE_DIR) + "/";
     auto floorTexture = std::make_shared<Texture>(gl, (parentDir + "planks.png").c_str(), "diffuse", 0,  GL_RGBA, GL_UNSIGNED_BYTE);
 
@@ -142,17 +87,23 @@ void GLWidget::initializeGL()
     floorMaterial->baseColor = glm::vec4(1.0f);
     floorMaterial->metallic = 0.0f;
     floorMaterial->roughness = 1.0f;
-    floorMaterial->SetTexture(TextureType::BaseColor, floorTexture);
+    //floorMaterial->SetTexture(TextureType::BaseColor, floorTexture);
+
+    auto sphereMaterial = std::make_shared<Material>();
+    sphereMaterial->name = "Sphere";
+    sphereMaterial->baseColor = glm::vec4(1.0f);
+    sphereMaterial->metallic = 0.9f;
+    sphereMaterial->roughness = 0.1f;
 
     auto testMaterial = std::make_shared<Material>();
     testMaterial->name = "PBR Test Material";
     testMaterial->baseColor = glm::vec4(1.0f);
-    testMaterial->metallic = 0.0f;
+    testMaterial->metallic = 1.0f;
     testMaterial->roughness = 0.8f;
-    auto baseTexture = std::make_shared<Texture>(gl, (parentDir + "PavingStones021_4K-PNG_Color.png").c_str(), "basecolor", 0, GL_RGBA, GL_UNSIGNED_BYTE);
+    auto baseTexture = std::make_shared<Texture>(gl, (parentDir + "basecolor.png").c_str(), "basecolor", 0, GL_RGBA, GL_UNSIGNED_BYTE);
     //auto metallicTexture = std::make_shared<Texture>(gl, (parentDir + "metallic.png").c_str(), "metallic", 1, GL_RED, GL_UNSIGNED_BYTE);
-    auto roughnessTexture = std::make_shared<Texture>(gl, (parentDir + "PavingStones021_4K-PNG_Roughness.png").c_str(), "roughness", 2, GL_RED, GL_UNSIGNED_BYTE);
-    auto normalTexture  = std::make_shared<Texture>(gl, (parentDir + "PavingStones021_4K-PNG_NormalGL.png").c_str(), "normal", 3, GL_RGB, GL_UNSIGNED_BYTE);
+    auto roughnessTexture = std::make_shared<Texture>(gl, (parentDir + "roughness.png").c_str(), "roughness", 2, GL_RED, GL_UNSIGNED_BYTE);
+    auto normalTexture  = std::make_shared<Texture>(gl, (parentDir + "normal.png").c_str(), "normal", 3, GL_RGB, GL_UNSIGNED_BYTE);
     testMaterial->SetTexture(TextureType::BaseColor, baseTexture);
     //testMaterial->SetTexture(TextureType::Metallic, metallicTexture);
     testMaterial->SetTexture(TextureType::Roughness, roughnessTexture);
@@ -160,9 +111,6 @@ void GLWidget::initializeGL()
 
     // Mesh
     shader = new Shader(gl, "default.vert", "default.frag");
-    std::vector <Vertex> verts(vertices, vertices + sizeof(vertices) / sizeof(Vertex));
-    std::vector <GLuint> ind(indices, indices + sizeof(indices) / sizeof(GLuint));
-    floor = std::make_unique<Mesh>(gl, verts, ind, testMaterial);
 
     // Light
     lightShader = new Shader(gl, "light.vert", "light.frag");
@@ -199,25 +147,86 @@ void GLWidget::initializeGL()
 
     camera = new Camera(this, 800, 800, glm::vec3(0.0f, 0.0f, 2.0f));
 
-    LoadModel(std::string(MODELS_DIR) + "/sphere.obj", testMaterial);
+    LoadModel(std::string(MODELS_DIR) + "/sphere.obj", floorMaterial);
+    LoadModel(std::string(MODELS_DIR) + "/platform.obj", floorMaterial);
+
+    // Depth
+    depthShader = new Shader(gl, "shadow.vert", "shadow.frag");
+    gl->glActiveTexture(GL_TEXTURE4);
+    gl->glGenTextures(1, &shadowTex);
+    gl->glBindTexture(GL_TEXTURE_2D, shadowTex);
+    gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, shadowSize, shadowSize,
+                     0, GL_DEPTH_COMPONENT, GL_FLOAT, nullptr);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+    const float border[] = {1, 1, 1, 1};              // outside the map = lit
+    gl->glTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, border);
+
+    // Hardware depth compare + free 2x2 bilinear PCF
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+
+    gl->glGenFramebuffers(1, &shadowFBO);
+    gl->glBindFramebuffer(GL_FRAMEBUFFER, shadowFBO);
+    gl->glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, shadowTex, 0);
+    gl->glDrawBuffer(GL_NONE);
+    gl->glReadBuffer(GL_NONE);
+    if (gl->glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
+        std::cerr << "Shadow FBO incomplete\n";
+    gl->glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebufferObject()); // NOT 0 in Qt
+
+    // Sampler lives on unit 4 (your textures use 0-3)
+    shader->Activate();
+    gl->glUniform1i(gl->glGetUniformLocation(shader->id, "shadowMap"), 4);
+    gl->glUniform3fv(gl->glGetUniformLocation(shader->id, "lightDir"), 1, glm::value_ptr(lightDir));
+    gl->glActiveTexture(GL_TEXTURE0);
 }
 
 void GLWidget::paintGL()
 {
-    // Called every frame (?)
-    // Set every pixel in the fram buffer to the current clear color
+    // ---- light matrix ----
+    glm::vec3 center(0.0f);
+    glm::vec3 up = std::abs(lightDir.y) > 0.99f ? glm::vec3(1,0,0) : glm::vec3(0,1,0);
+    glm::mat4 lightView = glm::lookAt(center + lightDir * shadowRadius * 2.0f, center, up);
+    glm::mat4 lightProj = glm::ortho(-shadowRadius, shadowRadius,
+                                     -shadowRadius, shadowRadius,
+                                     0.1f, shadowRadius * 4.0f);
+    lightSpace = lightProj * lightView;
+
+    // ---- shadow pass ----
+    glBindFramebuffer(GL_FRAMEBUFFER, shadowFBO);
+    glViewport(0, 0, shadowSize, shadowSize);
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_POLYGON_OFFSET_FILL);
+    glPolygonOffset(2.0f, 4.0f);               // slope-scaled bias
+
+    depthShader->Activate();
+    glUniformMatrix4fv(glGetUniformLocation(depthShader->id, "lightSpaceMatrix"), 1, GL_FALSE, glm::value_ptr(lightSpace));
+    glm::mat4 identity(1.0f);
+    glUniformMatrix4fv(glGetUniformLocation(depthShader->id, "model"), 1, GL_FALSE, glm::value_ptr(identity));
+    for (auto& m : models) m->DrawDepth();
+
+    glDisable(GL_POLYGON_OFFSET_FILL);
+
+    // ---- main pass ----
+    glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebufferObject());
+    const qreal dpr = devicePixelRatioF();
+    glViewport(0, 0, int(width() * dpr), int(height() * dpr));
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-    //camera->Inputs(keys);
-    camera->UpdateMatrix(25.0f, 0.1f, 100.0f);
+    shader->Activate();
+    glUniformMatrix4fv(glGetUniformLocation(shader->id, "lightSpaceMatrix"), 1, GL_FALSE, glm::value_ptr(lightSpace));
+    glUniform1f(glGetUniformLocation(shader->id, "shadowTexelWorld"), (2.0f * shadowRadius) / shadowSize);
+    glActiveTexture(GL_TEXTURE4);
+    glBindTexture(GL_TEXTURE_2D, shadowTex);
+    glActiveTexture(GL_TEXTURE0);
 
+    camera->UpdateMatrix(25.0f, 0.1f, 100.0f);
     //floor->Draw(*shader, *camera);
     light->Draw(*lightShader, *camera);
-
-    if (model)
-    {
-        model->Draw(*shader, *camera);
-    }
+    for (auto& m : models) m->Draw(*shader, *camera);
 }
 
 void GLWidget::keyPressEvent(QKeyEvent* event)

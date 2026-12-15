@@ -131,3 +131,10 @@ void Mesh::Draw(Shader& shader, Camera& camera)
 
     VAO.Unbind();
 }
+
+void Mesh::DrawDepth()
+{
+    VAO.Bind();
+    gl->glDrawElements(GL_TRIANGLES, static_cast<GLsizei>(indices.size()), GL_UNSIGNED_INT, nullptr);
+    VAO.Unbind();
+}

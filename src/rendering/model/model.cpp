@@ -253,3 +253,5 @@ std::shared_ptr<Texture> Model::loadMaterialTexture(
         GL_UNSIGNED_BYTE
         );
 }
+
+void Model::DrawDepth() { for (auto& m : meshes) m->DrawDepth(); }

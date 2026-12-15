@@ -25,7 +25,33 @@ uniform int hasMetallicTexture;
 uniform int hasRoughnessTexture;
 uniform int hasNormalTexture;
 
+uniform sampler2DShadow shadowMap;
+uniform mat4 lightSpaceMatrix;
+uniform vec3 lightDir;            // surface -> light, normalized
+uniform float shadowTexelWorld;   // world-space size of one shadow texel
+
 const float PI = 3.14159265359;
+
+float ShadowVisibility(vec3 Ng, vec3 L)
+{
+    float NdotL = clamp(dot(Ng, L), 0.0, 1.0);
+
+    // Normal-offset bias: push the lookup point along the geometric normal,
+    // more at grazing angles. Fixes acne without peter-panning as badly as constant bias.
+    vec3 pos = crntPos + Ng * shadowTexelWorld * 2.0 * (1.0 - NdotL);
+
+    vec4 ls = lightSpaceMatrix * vec4(pos, 1.0);
+    vec3 p = ls.xyz / ls.w * 0.5 + 0.5;
+    if (p.z > 1.0) return 1.0;
+
+    float bias = 0.0005;
+    vec2 texel = 1.0 / vec2(textureSize(shadowMap, 0));
+    float sum = 0.0;
+    for (int x = -1; x <= 1; x++)
+        for (int y = -1; y <= 1; y++)
+            sum += texture(shadowMap, vec3(p.xy + vec2(x, y) * texel, p.z - bias));
+    return sum / 9.0;
+}
 
 // --------------------------------------------------
 // Fresnel: Schlick approximation
@@ -125,7 +151,7 @@ vec4 directionalLight()
     vec3 V = normalize(camPos - crntPos);
 
     // Direction FROM the surface TOWARD the light
-    vec3 L = normalize(vec3(1.0, 1.0, 0.0));
+    vec3 L = normalize(lightDir);
 
     vec3 H = normalize(V + L);
 
@@ -161,7 +187,8 @@ vec4 directionalLight()
     vec3 radiance = lightColor.rgb;
 
     vec3 ambient = vec3(0.03) * albedo;
-    vec3 outgoingLight = ambient + (diffuse + specular) * radiance * NdotL;
+    float visibility = ShadowVisibility(normalize(normal), L);   // geometric normal, not the normal-mapped N
+    vec3 outgoingLight = ambient + (diffuse + specular) * radiance * NdotL * visibility;
 
     return vec4(outgoingLight, materialColor.a);
 }

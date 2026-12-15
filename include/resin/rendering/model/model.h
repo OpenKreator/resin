@@ -24,6 +24,7 @@ public:
 
     // Calls draw for each mesh in the model respectfully
     void Draw(Shader& shader, Camera& camera);
+    void DrawDepth();
 
     QOpenGLFunctions_3_3_Core* gl;
 

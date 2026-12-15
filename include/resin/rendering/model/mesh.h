@@ -36,6 +36,7 @@ public:
     VAO VAO;
 
     void Draw(Shader& shader, Camera& camera);
+    void DrawDepth();
 
 private:
     QOpenGLFunctions_3_3_Core* gl;

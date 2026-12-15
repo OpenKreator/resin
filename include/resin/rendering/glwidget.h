@@ -49,9 +49,8 @@ private:
     Texture* planks = nullptr;
     Texture* planksSpec = nullptr;
 
-    std::unique_ptr<Mesh> floor;
     std::unique_ptr<Mesh> light;
-    std::unique_ptr<Model> model;
+    std::vector<std::unique_ptr<Model>> models;
 
     unsigned int texture;
 
@@ -67,6 +66,14 @@ private:
     void CenterCursor();
     bool ignoreNextMouseMove = false;
     bool ignoreWarpEvent = false;
+
+    // Depth / shadow
+    GLuint shadowFBO = 0, shadowTex = 0;
+    int shadowSize = 2048;
+    Shader* depthShader = nullptr;
+    glm::vec3 lightDir = glm::normalize(glm::vec3(1.0f, 1.0f, 0.0f)); // surface -> light
+    glm::mat4 lightSpace = glm::mat4(1.0f);
+    float shadowRadius = 3.0f; // half-extent of the ortho box, in world units
 };
 
 #endif // GLWIDGET_H
