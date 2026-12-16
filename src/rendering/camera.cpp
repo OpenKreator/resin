@@ -15,9 +15,6 @@ Camera::~Camera()
 
 void Camera::UpdateMatrix(float FOVdeg, float nearPlane, float farPlane)
 {
-    glm::mat4 view = glm::mat4(1.0f);
-    glm::mat4 projection = glm::mat4(1.0f);
-
     float aspectRatio = static_cast<float>(width) / static_cast<float>(height);
 
     if (height <= 0)

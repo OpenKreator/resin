@@ -92,8 +92,8 @@ void GLWidget::initializeGL()
     auto sphereMaterial = std::make_shared<Material>();
     sphereMaterial->name = "Sphere";
     sphereMaterial->baseColor = glm::vec4(1.0f);
-    sphereMaterial->metallic = 0.9f;
-    sphereMaterial->roughness = 0.1f;
+    sphereMaterial->metallic = 0.0f;
+    sphereMaterial->roughness = 0.0f;
 
     auto testMaterial = std::make_shared<Material>();
     testMaterial->name = "PBR Test Material";
@@ -147,8 +147,8 @@ void GLWidget::initializeGL()
 
     camera = new Camera(this, 800, 800, glm::vec3(0.0f, 0.0f, 2.0f));
 
-    LoadModel(std::string(MODELS_DIR) + "/sphere.obj", floorMaterial);
-    LoadModel(std::string(MODELS_DIR) + "/platform.obj", floorMaterial);
+    //LoadModel(std::string(MODELS_DIR) + "/sphere.obj", testMaterial);
+    //LoadModel(std::string(MODELS_DIR) + "/platform.obj", floorMaterial);
 
     // Depth
     depthShader = new Shader(gl, "shadow.vert", "shadow.frag");
@@ -182,6 +182,27 @@ void GLWidget::initializeGL()
     gl->glUniform1i(gl->glGetUniformLocation(shader->id, "shadowMap"), 4);
     gl->glUniform3fv(gl->glGetUniformLocation(shader->id, "lightDir"), 1, glm::value_ptr(lightDir));
     gl->glActiveTexture(GL_TEXTURE0);
+
+    gl->glGenSamplers(1, &shadowSampler);
+    gl->glSamplerParameteri(shadowSampler, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    gl->glSamplerParameteri(shadowSampler, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    gl->glSamplerParameteri(shadowSampler, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+    gl->glSamplerParameteri(shadowSampler, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+    gl->glSamplerParameterfv(shadowSampler, GL_TEXTURE_BORDER_COLOR, border);
+    gl->glSamplerParameteri(shadowSampler, GL_TEXTURE_COMPARE_MODE, GL_NONE);
+
+    shader->Activate();
+    gl->glUniform1i(gl->glGetUniformLocation(shader->id, "shadowDepth"), 8);
+
+    ibl = std::make_unique<IBL>(gl);
+    ibl->Load(std::string(TEXTURE_DIR) + "/studio.hdr", defaultFramebufferObject());
+
+    shader->Activate();
+    gl->glUniform1i(gl->glGetUniformLocation(shader->id, "irradianceMap"), 5);
+    gl->glUniform1i(gl->glGetUniformLocation(shader->id, "prefilterMap"),  6);
+    gl->glUniform1i(gl->glGetUniformLocation(shader->id, "brdfLUT"),       7);
+    gl->glUniform1f(gl->glGetUniformLocation(shader->id, "prefilterMaxLod"), IBL::MaxPrefilterLod);
+    gl->glUniform1f(gl->glGetUniformLocation(shader->id, "envIntensity"), 0.1f);
 }
 
 void GLWidget::paintGL()
@@ -192,7 +213,7 @@ void GLWidget::paintGL()
     glm::mat4 lightView = glm::lookAt(center + lightDir * shadowRadius * 2.0f, center, up);
     glm::mat4 lightProj = glm::ortho(-shadowRadius, shadowRadius,
                                      -shadowRadius, shadowRadius,
-                                     0.1f, shadowRadius * 4.0f);
+                                     0.1f, shadowRadius * 10.0f);
     lightSpace = lightProj * lightView;
 
     // ---- shadow pass ----
@@ -223,10 +244,26 @@ void GLWidget::paintGL()
     glBindTexture(GL_TEXTURE_2D, shadowTex);
     glActiveTexture(GL_TEXTURE0);
 
+    glActiveTexture(GL_TEXTURE8);
+    glBindTexture(GL_TEXTURE_2D, shadowTex);
+    glBindSampler(8, shadowSampler);
+    glActiveTexture(GL_TEXTURE0);
+
+    glUniform1f(glGetUniformLocation(shader->id, "lightTan"), tanf(glm::radians(lightAngleDeg)));
+    glUniform1f(glGetUniformLocation(shader->id, "lightDepthRange"), shadowRadius * 4.0f - 0.1f);
+    glUniform1f(glGetUniformLocation(shader->id, "orthoWidth"), 2.0f * shadowRadius);
+
     camera->UpdateMatrix(25.0f, 0.1f, 100.0f);
-    //floor->Draw(*shader, *camera);
+    ibl->Bind(5, 6, 7);
     light->Draw(*lightShader, *camera);
     for (auto& m : models) m->Draw(*shader, *camera);
+
+    background.intensity = 0.2f;
+    background.blur      = 0.9f;
+    background.opacity   = 0.5f;
+    background.color     = glm::vec3(0.0f);
+
+    ibl->DrawSkybox(camera->view, camera->projection, background);
 }
 
 void GLWidget::keyPressEvent(QKeyEvent* event)

@@ -29,28 +29,67 @@ uniform sampler2DShadow shadowMap;
 uniform mat4 lightSpaceMatrix;
 uniform vec3 lightDir;            // surface -> light, normalized
 uniform float shadowTexelWorld;   // world-space size of one shadow texel
+uniform sampler2D shadowDepth;    // same texture as shadowMap, compare off (unit 8)
+uniform float lightTan;           // tan(light angular radius)
+uniform float lightDepthRange;    // far - near of the light's ortho box, world units
+uniform float orthoWidth;         // world width of the shadow map
+
+uniform samplerCube irradianceMap;
+uniform samplerCube prefilterMap;
+uniform sampler2D   brdfLUT;
+uniform float prefilterMaxLod;
+uniform float envIntensity;
 
 const float PI = 3.14159265359;
+
+vec3 FresnelSchlickRoughness(float cosTheta, vec3 F0, float r)
+{
+    return F0 + (max(vec3(1.0 - r), F0) - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+}
+
+float IGN(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+
+vec2 Vogel(int i, int n, float phi)
+{
+    float r = sqrt((float(i) + 0.5) / float(n));
+    float t = float(i) * 2.399963 + phi;
+    return r * vec2(cos(t), sin(t));
+}
 
 float ShadowVisibility(vec3 Ng, vec3 L)
 {
     float NdotL = clamp(dot(Ng, L), 0.0, 1.0);
-
-    // Normal-offset bias: push the lookup point along the geometric normal,
-    // more at grazing angles. Fixes acne without peter-panning as badly as constant bias.
     vec3 pos = crntPos + Ng * shadowTexelWorld * 2.0 * (1.0 - NdotL);
 
     vec4 ls = lightSpaceMatrix * vec4(pos, 1.0);
     vec3 p = ls.xyz / ls.w * 0.5 + 0.5;
     if (p.z > 1.0) return 1.0;
 
-    float bias = 0.0005;
-    vec2 texel = 1.0 / vec2(textureSize(shadowMap, 0));
+    const int N = 32;
+    float phi = IGN(gl_FragCoord.xy) * 6.2831853;   // per-pixel rotation hides banding
+    float zRecv = p.z - 0.0005;
+
+    // 1) blocker search over the widest possible penumbra
+    float searchUV = clamp(zRecv * lightDepthRange * lightTan / orthoWidth, 0.0, 0.1);
+    float blockerSum = 0.0;
+    int blockers = 0;
+    for (int i = 0; i < N; i++)
+    {
+        float d = texture(shadowDepth, p.xy + Vogel(i, N, phi) * searchUV).r;
+        if (d < zRecv) { blockerSum += d; blockers++; }
+    }
+    if (blockers == 0) return 1.0;                  // nothing between us and the light
+
+    // 2) penumbra width from blocker-receiver distance (ortho light => depth is linear)
+    float avgBlocker = blockerSum / float(blockers);
+    float penumbraUV = (zRecv - avgBlocker) * lightDepthRange * lightTan / orthoWidth;
+    penumbraUV = max(penumbraUV, 3 / float(textureSize(shadowMap, 0).x));   // never sharper than ~1.5 texels
+
+    // 3) variable-width PCF using the hardware compare sampler
     float sum = 0.0;
-    for (int x = -1; x <= 1; x++)
-        for (int y = -1; y <= 1; y++)
-            sum += texture(shadowMap, vec3(p.xy + vec2(x, y) * texel, p.z - bias));
-    return sum / 9.0;
+    for (int i = 0; i < N; i++)
+        sum += texture(shadowMap, vec3(p.xy + Vogel(i, N, phi) * penumbraUV, zRecv));
+    return sum / float(N);
 }
 
 // --------------------------------------------------
@@ -186,8 +225,21 @@ vec4 directionalLight()
     // Direct lighting
     vec3 radiance = lightColor.rgb;
 
-    vec3 ambient = vec3(0.03) * albedo;
+    // ---- IBL ambient ----
+vec3 R   = reflect(-V, N);
+vec3 Fr  = FresnelSchlickRoughness(NdotV, F0, roughnessValue);
+vec3 kD_ibl = (1.0 - Fr) * (1.0 - metallicValue);
+
+vec3 diffuseIBL = texture(irradianceMap, N).rgb * albedo * kD_ibl;
+
+vec3 prefiltered = textureLod(prefilterMap, R, roughnessValue * prefilterMaxLod).rgb;
+vec2 brdf = texture(brdfLUT, vec2(NdotV, roughnessValue)).rg;
+vec3 specularIBL = prefiltered * (Fr * brdf.x + brdf.y);
+
+vec3 ambient = (diffuseIBL + specularIBL) * envIntensity;   // multiply by AO here later
+
     float visibility = ShadowVisibility(normalize(normal), L);   // geometric normal, not the normal-mapped N
+    
     vec3 outgoingLight = ambient + (diffuse + specular) * radiance * NdotL * visibility;
 
     return vec4(outgoingLight, materialColor.a);

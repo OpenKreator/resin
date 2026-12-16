@@ -18,6 +18,7 @@
 #include "../include/resin/rendering/camera.h"
 #include "../include/resin/rendering/model/mesh.h"
 #include "../Include/resin/rendering/model/model.h"
+#include "../src/rendering/ibl.h"
 
 class GLWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core
 {
@@ -28,6 +29,7 @@ public:
 
     // Model voids
     void LoadModel(const std::string& path, std::shared_ptr<Material> material = nullptr);
+    Background background;
 
 protected:
     void initializeGL();
@@ -52,6 +54,9 @@ private:
     std::unique_ptr<Mesh> light;
     std::vector<std::unique_ptr<Model>> models;
 
+    GLuint shadowSampler = 0;
+    float lightAngleDeg = 8.0f;   // apparent light size: 0.5 = real sun, 4-10 = soft sky look
+
     unsigned int texture;
 
     QTimer* timer;
@@ -74,6 +79,8 @@ private:
     glm::vec3 lightDir = glm::normalize(glm::vec3(1.0f, 1.0f, 0.0f)); // surface -> light
     glm::mat4 lightSpace = glm::mat4(1.0f);
     float shadowRadius = 3.0f; // half-extent of the ortho box, in world units
+
+    std::unique_ptr<IBL> ibl;
 };
 
 #endif // GLWIDGET_H

@@ -24,6 +24,8 @@ public:
     glm::vec3 WorldUp = glm::vec3(0, 1, 0);
     glm::vec3 Pivot = glm::vec3(0.0f);
     glm::mat4 cameraMatrix = glm::mat4(1.0f);
+    glm::mat4 view       = glm::mat4(1.0f);
+    glm::mat4 projection = glm::mat4(1.0f);
 
     float Distance = 2.0f;
     float Yaw = 0.0f;

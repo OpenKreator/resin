@@ -110,6 +110,7 @@ qt_add_executable(Resin
     themes/ThemeManager.cpp
     themes/ThemeManager.h
     include/resin/rendering/material.h
+    src/rendering/ibl.h src/rendering/ibl.cpp
 )
 
 target_link_libraries(Resin
