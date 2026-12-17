@@ -3,7 +3,7 @@
 
 #include <QMainWindow>
 #include "DockManager.h"
-#include "../include/resin/rendering/glwidget.h"
+#include "../src/scene/scenewidget.h"
 
 QT_BEGIN_NAMESPACE
 namespace Ui {
@@ -25,6 +25,6 @@ private:
     Ui::MainWindow *ui;
     ads::CDockManager* m_DockManager;
 
-    GLWidget* gLWidget;
+    SceneWidget* m_SceneWidget;
 };
 #endif // MAINWINDOW_H

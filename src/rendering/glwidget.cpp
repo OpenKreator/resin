@@ -1,7 +1,6 @@
 #include "../include/resin/rendering/glwidget.h"
 
 #include <iostream>
-#include "../include/resin/rendering/model/mesh.h"
 
 GLWidget::GLWidget(QWidget* parent)
     : QOpenGLWidget(parent)
@@ -21,7 +20,6 @@ GLWidget::~GLWidget()
     makeCurrent();
 
     models.clear();
-    light.reset();
 
     delete shader;
     delete lightShader;
@@ -65,90 +63,57 @@ void GLWidget::initializeGL()
     // Initalize open gl functions (QOpenGLFunctions_3_3_Core)
     initializeOpenGLFunctions();
 
-    QOpenGLFunctions_3_3_Core* gl =
-        static_cast<QOpenGLFunctions_3_3_Core*>(this);
-
-    std::cout << "OpenGL Version: "
-              << glGetString(GL_VERSION) << std::endl;
-
-    std::cout << "GLSL Version: "
-              << glGetString(GL_SHADING_LANGUAGE_VERSION) << std::endl;
+    // Start up
+    QOpenGLFunctions_3_3_Core* gl = static_cast<QOpenGLFunctions_3_3_Core*>(this);
+    std::cout << "OpenGL Version: " << glGetString(GL_VERSION) << std::endl;
+    std::cout << "GLSL Version: " << glGetString(GL_SHADING_LANGUAGE_VERSION) << std::endl;
 
     // Clear color
-    // glClearColor(0.07f, 0.13f, 0.17f, 1);
     glClearColor(0, 0, 0, 1);
+    glEnable(GL_DEPTH_TEST);
+    glEnable(GL_MULTISAMPLE);
 
-    std::string parentDir = std::string(TEXTURE_DIR) + "/";
-    auto floorTexture = std::make_shared<Texture>(gl, (parentDir + "planks.png").c_str(), "diffuse", 0,  GL_RGBA, GL_UNSIGNED_BYTE);
+    // Initalize camera
+    camera = new Camera(this, 800, 800, glm::vec3(0.0f, 0.0f, 2.0f));
 
-    // Textures
-    auto floorMaterial = std::make_shared<Material>();
-    floorMaterial->name = "Floor";
-    floorMaterial->baseColor = glm::vec4(1.0f);
-    floorMaterial->metallic = 0.0f;
-    floorMaterial->roughness = 1.0f;
-    //floorMaterial->SetTexture(TextureType::BaseColor, floorTexture);
+    // Material
+    auto defaultMaterial = std::make_shared<Material>();
+    defaultMaterial->name = "default";
+    defaultMaterial->baseColor = glm::vec4(1.0f);
+    defaultMaterial->metallic = 0.0f;
+    defaultMaterial->roughness = 1.0f;
 
-    auto sphereMaterial = std::make_shared<Material>();
-    sphereMaterial->name = "Sphere";
-    sphereMaterial->baseColor = glm::vec4(1.0f);
-    sphereMaterial->metallic = 0.0f;
-    sphereMaterial->roughness = 0.0f;
-
+    /// This is the material class and how to create a material
+    /*
+     * std::string parentDir = std::string(TEXTURE_DIR) + "/";
+     *
     auto testMaterial = std::make_shared<Material>();
     testMaterial->name = "PBR Test Material";
     testMaterial->baseColor = glm::vec4(1.0f);
     testMaterial->metallic = 1.0f;
     testMaterial->roughness = 0.8f;
     auto baseTexture = std::make_shared<Texture>(gl, (parentDir + "basecolor.png").c_str(), "basecolor", 0, GL_RGBA, GL_UNSIGNED_BYTE);
-    //auto metallicTexture = std::make_shared<Texture>(gl, (parentDir + "metallic.png").c_str(), "metallic", 1, GL_RED, GL_UNSIGNED_BYTE);
+    auto metallicTexture = std::make_shared<Texture>(gl, (parentDir + "metallic.png").c_str(), "metallic", 1, GL_RED, GL_UNSIGNED_BYTE);
     auto roughnessTexture = std::make_shared<Texture>(gl, (parentDir + "roughness.png").c_str(), "roughness", 2, GL_RED, GL_UNSIGNED_BYTE);
     auto normalTexture  = std::make_shared<Texture>(gl, (parentDir + "normal.png").c_str(), "normal", 3, GL_RGB, GL_UNSIGNED_BYTE);
     testMaterial->SetTexture(TextureType::BaseColor, baseTexture);
-    //testMaterial->SetTexture(TextureType::Metallic, metallicTexture);
+    testMaterial->SetTexture(TextureType::Metallic, metallicTexture);
     testMaterial->SetTexture(TextureType::Roughness, roughnessTexture);
     testMaterial->SetTexture(TextureType::Normal, normalTexture);
+    */
 
     // Mesh
     shader = new Shader(gl, "default.vert", "default.frag");
 
-    // Light
-    lightShader = new Shader(gl, "light.vert", "light.frag");
-    std::vector<Vertex> lightVerts;
-    std::vector<GLuint> lightInd;
-    auto lightMaterial = std::make_shared<Material>();
-    lightMaterial->name = "Light";
-    lightMaterial->baseColor = glm::vec4(1.0f);
-    light = std::make_unique<Mesh>(gl, lightVerts, lightInd, lightMaterial);
-
-    // We create a light color here
-    glm::vec4 lightColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
-
-    // Light objecr and transformations
-    glm::vec3 lightPos = glm::vec3(0.5f, 0.5f, 0.5f);
-    glm::mat4 lightModel = glm::mat4(1.0f);
-    lightModel = glm::translate(lightModel, lightPos);
-
-    glm::vec3 pyramidPos = glm::vec3(0.0f);
-    glm::mat4 pyramidModel = glm::mat4(1.0f);
-    pyramidModel = glm::translate(pyramidModel, pyramidPos);
+    glm::vec3 objectPos = glm::vec3(0.0f);
+    glm::mat4 objectModel = glm::mat4(1.0f);
+    objectModel = glm::translate(objectModel, objectPos);
 
     // Shader and setup
-    lightShader->Activate();
-    glUniformMatrix4fv(glGetUniformLocation(lightShader->id, "model"), 1, GL_FALSE, glm::value_ptr(lightModel));
-    glUniform4f(glGetUniformLocation(lightShader->id, "lightColor"), lightColor.x, lightColor.y, lightColor.z, lightColor.w);
     shader->Activate();
-    glUniformMatrix4fv(glGetUniformLocation(shader->id, "model"), 1, GL_FALSE, glm::value_ptr(pyramidModel));
-    glUniform4f(glGetUniformLocation(shader->id, "lightColor"), lightColor.x, lightColor.y, lightColor.z, lightColor.w);
-    glUniform3f(glGetUniformLocation(shader->id, "lightPos"), lightPos.x, lightPos.y, lightPos.z);
-
-    glEnable(GL_DEPTH_TEST);
-    glEnable(GL_MULTISAMPLE);
-
-    camera = new Camera(this, 800, 800, glm::vec3(0.0f, 0.0f, 2.0f));
-
-    //LoadModel(std::string(MODELS_DIR) + "/sphere.obj", testMaterial);
-    //LoadModel(std::string(MODELS_DIR) + "/platform.obj", floorMaterial);
+    glUniformMatrix4fv(glGetUniformLocation(shader->id, "model"), 1, GL_FALSE, glm::value_ptr(objectModel));
+    glUniform4f(glGetUniformLocation(shader->id, "lightColor"), 1, 1, 1, 1);
+    LoadModel("C:/Users/Nate/Downloads/monkey.obj", defaultMaterial);
 
     // Depth
     depthShader = new Shader(gl, "shadow.vert", "shadow.frag");
@@ -255,13 +220,7 @@ void GLWidget::paintGL()
 
     camera->UpdateMatrix(25.0f, 0.1f, 100.0f);
     ibl->Bind(5, 6, 7);
-    light->Draw(*lightShader, *camera);
     for (auto& m : models) m->Draw(*shader, *camera);
-
-    background.intensity = 0.2f;
-    background.blur      = 0.9f;
-    background.opacity   = 0.5f;
-    background.color     = glm::vec3(0.0f);
 
     ibl->DrawSkybox(camera->view, camera->projection, background);
 }

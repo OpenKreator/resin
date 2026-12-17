@@ -1,7 +1,9 @@
 #include "../include/resin/core/mainwindow.h"
 #include "../ui/ui_mainwindow.h"
-#include "../include/resin/rendering/glwidget.h"
 #include "../themes/ThemeManager.h"
+
+#include "../src/scene/scenewidget.h"
+#include "../src/nodeeditor/nodeeditorwidget.h"
 
 #include <QtOpenGLWidgets/QtOpenGLWidgets>
 #include <iostream>
@@ -13,8 +15,6 @@
 #include <QtNodes/Version>
 #include <QDebug>
 
-#include "../src/nodeeditor/nodeeditorwidget.h"
-
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
@@ -24,8 +24,10 @@ MainWindow::MainWindow(QWidget *parent)
 
     // Top bar / menu bar action
     QMenu* fileMenu = menuBar()->addMenu("File");
-    QMenu* windowMenu = menuBar()->addMenu("Window");
-    QMenu* viewsMenu = windowMenu->addMenu("Views");
+    QMenu* editMenu = menuBar()->addMenu("Edit");
+    QMenu* toolsMenu = menuBar()->addMenu("Tools");
+    QMenu* viewsMenu = menuBar()->addMenu("Views");
+    QMenu* helpMenu = menuBar()->addMenu("Help");
 
     QAction* importModelAction = new QAction("Import Model...", this);
     connect(importModelAction, &QAction::triggered, this, &MainWindow::importModel);
@@ -35,20 +37,19 @@ MainWindow::MainWindow(QWidget *parent)
     ads::CDockManager::setConfigFlag(ads::CDockManager::OpaqueSplitterResize, true);
     ads::CDockManager::setConfigFlag(ads::CDockManager::FocusHighlighting, true);
     ads::CDockManager::setConfigFlag(ads::CDockManager::EqualSplitOnInsertion, false);
-    // setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    // setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_DockManager = new ads::CDockManager(this);
+    m_DockManager->setStyleSheet(m_DockManager->styleSheet() + qApp->styleSheet());
 
     // Create example content label - this can be any application specific
     // Any qtwidget object can be set in a dockwidget
     // Create a dock widget with the title Label 1 and set the created label
     // as the dock widget content
-    gLWidget = new GLWidget(this);
+    m_SceneWidget = new SceneWidget(this);
 
     ads::CDockWidget* SceneDock =
         m_DockManager->createDockWidget("Scene");
 
-    SceneDock->setWidget(gLWidget);
+    SceneDock->setWidget(m_SceneWidget);
 
     // this must be the first dock added
     ads::CDockAreaWidget* CentralArea = m_DockManager->setCentralWidget(SceneDock);
@@ -75,20 +76,19 @@ MainWindow::MainWindow(QWidget *parent)
     */
 
     viewsMenu->addAction(SceneDock->toggleViewAction());
-    /*
-    viewsMenu->addAction(AssetsDock->toggleViewAction());
-    viewsMenu->addAction(PropertiesDock->toggleViewAction());
-    viewsMenu->addAction(NodeEditorDock->toggleViewAction());
-    */
+
+    //viewsMenu->addAction(AssetsDock->toggleViewAction());
+    //viewsMenu->addAction(PropertiesDock->toggleViewAction());
+    //viewsMenu->addAction(NodeEditorDock->toggleViewAction());
 
     // Resize elements
-    gLWidget->setMinimumSize(400, 300);
+    m_SceneWidget->setMinimumSize(400, 300);
     resize(1600, 1000);
-    /*
-    assetsWidget->setMinimumWidth(180);
-    propertiesWidget->setMinimumWidth(220);
-    nodeEditor->setMinimumHeight(100);
-    */
+
+    //assetsWidget->setMinimumWidth(180);
+    //propertiesWidget->setMinimumWidth(220);
+    //nodeEditor->setMinimumHeight(100);
+
 
     setWindowTitle("Resin - 3D Model Painter");
 
@@ -108,5 +108,5 @@ void MainWindow::importModel()
     if(path.isEmpty())
         return;
 
-    gLWidget->LoadModel(path.toStdString());
+    m_SceneWidget->LoadModel(path.toStdString());
 }

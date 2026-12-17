@@ -51,7 +51,6 @@ private:
     Texture* planks = nullptr;
     Texture* planksSpec = nullptr;
 
-    std::unique_ptr<Mesh> light;
     std::vector<std::unique_ptr<Model>> models;
 
     GLuint shadowSampler = 0;
