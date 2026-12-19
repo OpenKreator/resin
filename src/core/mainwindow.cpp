@@ -15,12 +15,40 @@
 #include <QtNodes/Version>
 #include <QDebug>
 
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <dwmapi.h>
+#pragma comment(lib, "dwmapi.lib")   // add this
+#endif
+
+void MainWindow::showEvent(QShowEvent* event)
+{
+    QMainWindow::showEvent(event);
+
+#ifdef Q_OS_WIN
+    HWND hwnd = reinterpret_cast<HWND>(winId());
+
+    COLORREF caption = RGB(0x16, 0x16, 0x16); // Find a better way to change color
+    DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &caption, sizeof(caption));
+
+    COLORREF text = RGB(0xFF, 0xFF, 0xFF);
+    DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, &text, sizeof(text));
+#endif
+}
+
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
     , ui(new Ui::MainWindow)
 {
     ui->setupUi(this);
     ThemeManager::ApplyDarkTheme();
+
+    QPalette pal = palette();
+    pal.setColor(QPalette::Window, QColor("#222222"));
+    setPalette(pal);
 
     // Top bar / menu bar action
     QMenu* fileMenu = menuBar()->addMenu("File");

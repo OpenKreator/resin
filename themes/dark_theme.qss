@@ -4,12 +4,12 @@ QWidget { background: #222222; color: #cccccc;
           selection-background-color: #2d5f8f; selection-color: #ffffff; }
 QLabel, QCheckBox { background: transparent; }
 
-QMenuBar { background: #161616; border: none; }
+QMenuBar { background: #161616; border-bottom: 1px solid #222222; }
 QMenuBar::item { background: transparent; padding: 5px 10px; }
 QMenuBar::item:selected, QMenu::item:selected { background: #4a4a4a; }
 QMenu { border: 1px solid #1c1c1c; padding: 4px; }
 QMenu::item { padding: 5px 24px; }
 
 QMainWindow {
-    background-color: #181818;
+    background-color: #222222;
 }

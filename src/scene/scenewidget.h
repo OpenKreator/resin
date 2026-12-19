@@ -10,7 +10,6 @@ class SceneWidget : public QWidget
 
 public:
     explicit SceneWidget(QWidget *parent = nullptr);
-
     void LoadModel(const std::string& path);
 
 private:

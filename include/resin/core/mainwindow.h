@@ -26,5 +26,9 @@ private:
     ads::CDockManager* m_DockManager;
 
     SceneWidget* m_SceneWidget;
+
+protected:
+    void showEvent(QShowEvent* event) override;
 };
+
 #endif // MAINWINDOW_H
