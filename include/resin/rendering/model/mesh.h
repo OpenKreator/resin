@@ -38,6 +38,9 @@ public:
     void Draw(Shader& shader, Camera& camera);
     void DrawDepth();
 
+    const std::vector<Vertex>& Vertices() const { return vertices; }
+    const std::vector<GLuint>& Indices() const { return indices; }
+
 private:
     QOpenGLFunctions_3_3_Core* gl;
 

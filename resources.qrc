@@ -4,4 +4,10 @@
             themes/dark_theme.qss
         </file>
     </qresource>
+
+    <qresource prefix="/icons">
+        <file alias="chevron-down.svg">
+            resources/icons/chevron-down.svg
+        </file>
+    </qresource>
 </RCC>

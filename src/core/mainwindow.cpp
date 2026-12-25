@@ -1,9 +1,24 @@
+#include <QtGlobal>
+
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#include <dwmapi.h>
+#pragma comment(lib, "dwmapi.lib")
+#endif
+
 #include "../include/resin/core/mainwindow.h"
 #include "../ui/ui_mainwindow.h"
 #include "../themes/ThemeManager.h"
 
 #include "../src/scene/scenewidget.h"
-#include "../src/nodeeditor/nodeeditorwidget.h"
+#include "../src/uvview/uvviewwidget.h"
+#include "resin/rendering/glwidget.h"
 
 #include <QtOpenGLWidgets/QtOpenGLWidgets>
 #include <iostream>
@@ -14,15 +29,6 @@
 #include <QSplitter>
 #include <QtNodes/Version>
 #include <QDebug>
-
-#ifdef Q_OS_WIN
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#include <dwmapi.h>
-#pragma comment(lib, "dwmapi.lib")   // add this
-#endif
 
 void MainWindow::showEvent(QShowEvent* event)
 {
@@ -81,6 +87,15 @@ MainWindow::MainWindow(QWidget *parent)
 
     // this must be the first dock added
     ads::CDockAreaWidget* CentralArea = m_DockManager->setCentralWidget(SceneDock);
+
+    auto* uvView = new UVViewWidget(this);
+    ads::CDockWidget* uvDock = m_DockManager->createDockWidget("UV View");
+    uvDock->setWidget(uvView);
+    m_DockManager->addDockWidget(ads::RightDockWidgetArea, uvDock, CentralArea);
+    viewsMenu->addAction(uvDock->toggleViewAction());
+
+    GLWidget* viewport = m_SceneWidget->Viewport();
+    viewport->onModelsChanged = [uvView, viewport] { uvView->SetModels(viewport->Models()); };
 
     // Example Asset browser
     /*

@@ -22,6 +22,7 @@ GLWidget::~GLWidget()
     models.clear();
 
     delete shader;
+    delete debugShader;
     delete lightShader;
     delete camera;
 
@@ -113,7 +114,12 @@ void GLWidget::initializeGL()
     shader->Activate();
     glUniformMatrix4fv(glGetUniformLocation(shader->id, "model"), 1, GL_FALSE, glm::value_ptr(objectModel));
     glUniform4f(glGetUniformLocation(shader->id, "lightColor"), 1, 1, 1, 1);
+    debugShader = new Shader(gl, "debug.vert", "debug.frag");
+    debugShader->Activate();
+    glUniformMatrix4fv(glGetUniformLocation(debugShader->id, "model"), 1, GL_FALSE, glm::value_ptr(objectModel));
+    shader->Activate();
     LoadModel("C:/Users/Nate/Downloads/monkey.obj", defaultMaterial);
+    if (onModelsChanged) onModelsChanged();
 
     // Depth
     depthShader = new Shader(gl, "shadow.vert", "shadow.frag");
@@ -220,7 +226,14 @@ void GLWidget::paintGL()
 
     camera->UpdateMatrix(25.0f, 0.1f, 100.0f);
     ibl->Bind(5, 6, 7);
-    for (auto& m : models) m->Draw(*shader, *camera);
+
+    Shader& active = viewMode == ViewMode::Lit ? *shader : *debugShader;
+    if (viewMode != ViewMode::Lit)
+    {
+        debugShader->Activate();
+        glUniform1i(glGetUniformLocation(debugShader->id, "viewMode"), static_cast<int>(viewMode));
+    }
+    for (auto& m : models) m->Draw(active, *camera);
 
     ibl->DrawSkybox(camera->view, camera->projection, background);
 }

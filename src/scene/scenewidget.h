@@ -11,6 +11,7 @@ class SceneWidget : public QWidget
 public:
     explicit SceneWidget(QWidget *parent = nullptr);
     void LoadModel(const std::string& path);
+    GLWidget* Viewport() const { return m_GLWidget; }
 
 private:
     GLWidget* m_GLWidget;

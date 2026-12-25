@@ -67,6 +67,8 @@ qt_add_executable(Resin
     src/rendering/model/vbo.cpp
     src/rendering/model/ebo.cpp
     src/rendering/model/vao.cpp
+    src/uvview/uvviewwidget.cpp
+    src/uvview/uvviewwidget.h
     include/stb/stb_image.h
 
     # Headers
@@ -112,6 +114,8 @@ qt_add_executable(Resin
     include/resin/rendering/material.h
     src/rendering/ibl.h src/rendering/ibl.cpp
     src/scene/scenewidget.h src/scene/scenewidget.cpp
+
+    ${CMAKE_CURRENT_SOURCE_DIR}/resources.qrc
 )
 
 target_link_libraries(Resin
@@ -126,6 +130,14 @@ target_link_libraries(Resin
         ads::qtadvanceddocking
         assimp::assimp
         QtNodes::QtNodes
+)
+
+# Icons
+qt_add_resources(Resin "icon_resources"
+    PREFIX "/icons"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons"
+    FILES
+        "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/chevron-down.svg"
 )
 
 qt_add_resources(Resin "resin_resources"

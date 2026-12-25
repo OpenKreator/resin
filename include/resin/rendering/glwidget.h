@@ -10,6 +10,7 @@
 #include <QMouseEvent>
 #include <QCursor>
 #include <QWheelEvent>
+#include <functional>
 
 #include <memory>
 
@@ -19,6 +20,8 @@
 #include "../include/resin/rendering/model/mesh.h"
 #include "../Include/resin/rendering/model/model.h"
 #include "../src/rendering/ibl.h"
+
+enum class ViewMode { Lit = 0, UVChecker, Normal, Albedo, Roughness };
 
 class GLWidget : public QOpenGLWidget, protected QOpenGLFunctions_3_3_Core
 {
@@ -30,6 +33,10 @@ public:
     // Model voids
     void LoadModel(const std::string& path, std::shared_ptr<Material> material = nullptr);
     Background background;
+
+    std::function<void()> onModelsChanged;
+    ViewMode viewMode = ViewMode::Lit;
+    const std::vector<std::unique_ptr<Model>>& Models() const { return models; }
 
 protected:
     void initializeGL();
@@ -52,6 +59,8 @@ private:
     Texture* planksSpec = nullptr;
 
     std::vector<std::unique_ptr<Model>> models;
+
+    Shader* debugShader = nullptr;
 
     GLuint shadowSampler = 0;
     float lightAngleDeg = 8.0f;   // apparent light size: 0.5 = real sun, 4-10 = soft sky look

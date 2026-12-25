@@ -28,6 +28,8 @@ public:
 
     QOpenGLFunctions_3_3_Core* gl;
 
+    const std::vector<std::unique_ptr<Mesh>>& Meshes() const { return meshes; }
+
 private:
     // Model data
     vector<std::unique_ptr<Mesh>> meshes;
