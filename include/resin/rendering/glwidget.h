@@ -12,6 +12,11 @@
 #include <QWheelEvent>
 #include <functional>
 
+#include <QDateTime>
+#include <QFileInfo>
+#include <QOpenGLFramebufferObject>
+#include <QOpenGLTexture>
+
 #include <memory>
 
 #include "../include/resin/rendering/shaderclass.h"
@@ -37,6 +42,9 @@ public:
     std::function<void()> onModelsChanged;
     ViewMode viewMode = ViewMode::Lit;
     const std::vector<std::unique_ptr<Model>>& Models() const { return models; }
+    std::vector<std::shared_ptr<Material>> Materials() const;
+    bool SetMaterialTexture(Material& mat, TextureType type, const std::string& path); // "" clears
+    QImage RenderPreview(const MaterialLayer& layer, const Material& mat, int size = 128);
 
 protected:
     void initializeGL();
@@ -89,6 +97,12 @@ private:
     float shadowRadius = 3.0f; // half-extent of the ortho box, in world units
 
     std::unique_ptr<IBL> ibl;
+
+    void BuildPreviewSphere();
+    GLuint previewVAO = 0, previewVBO = 0, previewEBO = 0;
+    GLsizei previewIndexCount = 0;
+    QHash<QString, std::shared_ptr<QOpenGLTexture>> previewTextures;
+    QHash<QString, std::shared_ptr<Texture>> textureCache;
 };
 
 #endif // GLWIDGET_H

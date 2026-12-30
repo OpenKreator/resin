@@ -38,6 +38,7 @@ public:
     void Draw(Shader& shader, Camera& camera);
     void DrawDepth();
 
+    const std::shared_ptr<Material>& GetMaterial() const { return material; }
     const std::vector<Vertex>& Vertices() const { return vertices; }
     const std::vector<GLuint>& Indices() const { return indices; }
 

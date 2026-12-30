@@ -114,6 +114,9 @@ qt_add_executable(Resin
     include/resin/rendering/material.h
     src/rendering/ibl.h src/rendering/ibl.cpp
     src/scene/scenewidget.h src/scene/scenewidget.cpp
+    src/material/materialpanel.h src/material/materialpanel.cpp
+    src/layers/layerspanel.h src/layers/layerspanel.cpp
+    include/resin/rendering/materialpreview.h
 
     ${CMAKE_CURRENT_SOURCE_DIR}/resources.qrc
 )

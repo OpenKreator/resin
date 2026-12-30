@@ -1,6 +1,8 @@
 #include "../include/resin/rendering/glwidget.h"
 
 #include <iostream>
+#include <QImageReader>
+#include <algorithm>
 
 GLWidget::GLWidget(QWidget* parent)
     : QOpenGLWidget(parent)
@@ -25,6 +27,11 @@ GLWidget::~GLWidget()
     delete debugShader;
     delete lightShader;
     delete camera;
+
+    previewTextures.clear();
+    glDeleteBuffers(1, &previewVBO);
+    glDeleteBuffers(1, &previewEBO);
+    glDeleteVertexArrays(1, &previewVAO);
 
     doneCurrent();
 }
@@ -290,4 +297,208 @@ void GLWidget::wheelEvent(QWheelEvent* event)
     camera->MouseScroll(scroll);
 
     update();
+}
+
+std::vector<std::shared_ptr<Material>> GLWidget::Materials() const
+{
+    std::vector<std::shared_ptr<Material>> result;
+    for (const auto& model : models)
+        for (const auto& mesh : model->Meshes())
+        {
+            const auto& mat = mesh->GetMaterial();
+            if (mat && std::find(result.begin(), result.end(), mat) == result.end())
+                result.push_back(mat);
+        }
+    return result;
+}
+
+bool GLWidget::SetMaterialTexture(Material& mat, TextureType type, const std::string& path)
+{
+    if (!path.empty() && !QImageReader(QString::fromStdString(path)).canRead())
+        return false;
+
+    // Same order as TextureType: BaseColor, Normal, Metallic, Roughness
+    const char* names[] = { "diffuse", "normal", "metallic", "roughness" };
+    const GLuint units[] = { 0, 3, 1, 2 };               // must match Mesh::Draw
+    const GLenum formats[] = { GL_RGBA, GL_RGB, GL_RED, GL_RED };
+    const int i = static_cast<int>(type);
+
+    makeCurrent();   // creating and deleting textures needs the context
+    bool ok = true;
+    try
+    {
+        std::shared_ptr<Texture> texture;
+        if (!path.empty())
+            texture = std::make_shared<Texture>(static_cast<QOpenGLFunctions_3_3_Core*>(this),
+                                                path.c_str(), names[i], units[i],
+                                                formats[i], GL_UNSIGNED_BYTE);
+        mat.SetTexture(type, std::move(texture));
+    }
+    catch (...) { ok = false; }
+    doneCurrent();
+    update();
+    return ok;
+}
+
+void GLWidget::BuildPreviewSphere()
+{
+    const int rings = 32, segments = 64;
+    const float pi = 3.14159265f;
+    std::vector<float> vertices;       // position, normal, uv, tangent, bitangent
+    std::vector<GLuint> indices;
+
+    for (int r = 0; r <= rings; ++r)
+        for (int s = 0; s <= segments; ++s)
+        {
+            const float u = float(s) / segments, v = float(r) / rings;   // v = 0 at the bottom
+            const float a = (u - 0.5f) * 2.0f * pi, b = v * pi;
+
+            const glm::vec3 p(std::sin(b) * std::sin(a), -std::cos(b), std::sin(b) * std::cos(a));
+            const glm::vec3 t(std::cos(a), 0.0f, -std::sin(a));
+            const glm::vec3 bt(std::cos(b) * std::sin(a), std::sin(b), std::cos(b) * std::cos(a));
+
+            vertices.insert(vertices.end(), { p.x, p.y, p.z,  p.x, p.y, p.z,  u * 2.0f, v,
+                                             t.x, t.y, t.z,  bt.x, bt.y, bt.z });
+        }
+
+    for (int r = 0; r < rings; ++r)
+        for (int s = 0; s < segments; ++s)
+        {
+            const GLuint i = r * (segments + 1) + s, up = i + segments + 1;
+            indices.insert(indices.end(), { i, i + 1, up,  up, i + 1, up + 1 });
+        }
+    previewIndexCount = static_cast<GLsizei>(indices.size());
+
+    glGenVertexArrays(1, &previewVAO);
+    glGenBuffers(1, &previewVBO);
+    glGenBuffers(1, &previewEBO);
+    glBindVertexArray(previewVAO);
+    glBindBuffer(GL_ARRAY_BUFFER, previewVBO);
+    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, previewEBO);
+    glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(GLuint), indices.data(), GL_STATIC_DRAW);
+
+    // Same locations as default.vert (2, vertex color, is unused)
+    const GLuint locations[] = { 0, 1, 3, 4, 5 };
+    const int sizes[] = { 3, 3, 2, 3, 3 };
+    size_t offset = 0;
+    for (int i = 0; i < 5; ++i)
+    {
+        glEnableVertexAttribArray(locations[i]);
+        glVertexAttribPointer(locations[i], sizes[i], GL_FLOAT, GL_FALSE, 14 * sizeof(float),
+                              reinterpret_cast<void*>(offset * sizeof(float)));
+        offset += sizes[i];
+    }
+    glBindVertexArray(0);
+}
+
+QImage GLWidget::RenderPreview(const MaterialLayer& layer, const Material& mat, int size)
+{
+    if (!shader || !ibl) return {};     // GL not set up yet
+
+    const bool wasCurrent = (QOpenGLContext::currentContext() == context());
+    if (!wasCurrent) makeCurrent();
+    if (!previewVAO) BuildPreviewSphere();
+
+    // Same order as TextureType: BaseColor, Normal, Metallic, Roughness
+    const char* samplers[] = { "diffuse0", "normal0", "metallic0", "roughness0" };
+    const char* flags[] = { "hasDiffuseTexture", "hasNormalTexture",
+                           "hasMetallicTexture", "hasRoughnessTexture" };
+    const GLuint units[] = { 0, 3, 1, 2 };
+
+    glm::vec4 baseColor = mat.imported ? mat.imported->baseColor : mat.baseColor;
+    float metallic = mat.imported ? mat.imported->metallic : mat.metallic;
+    float roughness = mat.imported ? mat.imported->roughness : mat.roughness;
+    const auto& imported = mat.imported ? mat.imported->textures : mat.textures;
+
+    // Apply this layer's values and load its images (small cached copies)
+    std::shared_ptr<QOpenGLTexture> images[TextureTypeCount];
+    for (size_t i = 0; i < TextureTypeCount; ++i)
+    {
+        const SubLayer* top = layer.Top(i);
+        if (!top) continue;
+
+        const auto type = static_cast<TextureType>(i);
+        const bool fill = top->hasColor;
+        const glm::vec3 value = fill ? top->color : glm::vec3(1.0f);
+        if (type == TextureType::BaseColor) baseColor = glm::vec4(value, 1.0f);
+        else if (type == TextureType::Metallic) metallic = value.r;
+        else if (type == TextureType::Roughness) roughness = value.r;
+        if (fill) continue;
+
+        const QString file = QString::fromStdString(top->path);
+        const QString key = file + QFileInfo(file).lastModified().toString(Qt::ISODateWithMs);
+        auto& cached = previewTextures[key];
+        if (!cached)
+        {
+            QImageReader reader(file);
+            reader.setScaledSize(QSize(256, 256));
+            const QImage image = reader.read();
+            if (!image.isNull())
+            {
+                cached = std::make_shared<QOpenGLTexture>(image.mirrored());
+                cached->setMinMagFilters(QOpenGLTexture::LinearMipMapLinear, QOpenGLTexture::Linear);
+                cached->setWrapMode(QOpenGLTexture::Repeat);
+            }
+        }
+        images[i] = cached;
+    }
+
+    QOpenGLFramebufferObjectFormat format;
+    format.setAttachment(QOpenGLFramebufferObject::Depth);
+    format.setSamples(4);
+    QOpenGLFramebufferObject fbo(size, size, format);
+    fbo.bind();
+    glViewport(0, 0, size, size);
+    glClearColor(0, 0, 0, 0);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glClearColor(0, 0, 0, 1);
+
+    shader->Activate();
+    auto location = [this](const char* name) { return glGetUniformLocation(shader->id, name); };
+
+    for (size_t i = 0; i < TextureTypeCount; ++i)
+    {
+        const SubLayer* top = layer.Top(i);
+        bool used = false;
+        if (images[i])
+        {
+            images[i]->bind(units[i]);
+            glUniform1i(location(samplers[i]), units[i]);
+            used = true;
+        }
+        else if (!top && imported[i])   // unset channel: show the imported map
+        {
+            imported[i]->texUnit(*shader, samplers[i], units[i]);
+            imported[i]->Bind();
+            used = true;
+        }
+        glUniform1i(location(flags[i]), used ? 1 : 0);
+    }
+
+    const glm::vec3 eye(0.0f, 0.0f, 4.7f);
+    const glm::mat4 camMatrix = glm::perspective(glm::radians(25.0f), 1.0f, 0.1f, 100.0f)
+                                * glm::lookAt(eye, glm::vec3(0.0f), glm::vec3(0, 1, 0));
+    const glm::mat4 identity(1.0f);
+    glm::mat4 noShadow(0.0f);           // puts every point outside the shadow map = lit
+    noShadow[3] = glm::vec4(0.0f, 0.0f, 5.0f, 1.0f);
+
+    glUniformMatrix4fv(location("camMatrix"), 1, GL_FALSE, glm::value_ptr(camMatrix));
+    glUniformMatrix4fv(location("model"), 1, GL_FALSE, glm::value_ptr(identity));
+    glUniformMatrix4fv(location("lightSpaceMatrix"), 1, GL_FALSE, glm::value_ptr(noShadow));
+    glUniform3fv(location("camPos"), 1, glm::value_ptr(eye));
+    glUniform4f(location("materialColor"), baseColor.r, baseColor.g, baseColor.b, 1.0f);
+    glUniform1f(location("metallic"), metallic);
+    glUniform1f(location("roughness"), roughness);
+
+    ibl->Bind(5, 6, 7);
+    glBindVertexArray(previewVAO);
+    glDrawElements(GL_TRIANGLES, previewIndexCount, GL_UNSIGNED_INT, nullptr);
+    glBindVertexArray(0);
+    glActiveTexture(GL_TEXTURE0);
+
+    const QImage result = fbo.toImage();
+    glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebufferObject());
+    if (!wasCurrent) doneCurrent();
+    return result;
 }

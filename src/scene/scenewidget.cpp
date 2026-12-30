@@ -22,7 +22,7 @@ SceneWidget::SceneWidget(QWidget *parent) : QWidget(parent)
     // Customization
     m_GLWidget->background.intensity = 0.2f;
     m_GLWidget->background.blur      = 1.0f;
-    m_GLWidget->background.opacity   = 0.05f;
+    m_GLWidget->background.opacity   = 0.0f;
     m_GLWidget->background.color     = glm::vec3(0.0115f);
 
     layout->addWidget(m_GLWidget);
@@ -35,11 +35,11 @@ SceneWidget::SceneWidget(QWidget *parent) : QWidget(parent)
     modeBox->setFixedWidth(160);
     modeBox->setStyleSheet(R"(
     QComboBox {
-        background-color: #1e1e1e;
+        background-color: #222222;
         color: #dddddd;
 
         border: 1px solid #333333;
-        border-radius: 8px;
+        border-radius: 4px;
 
         padding: 5px 8px;
         padding-right: 28px;

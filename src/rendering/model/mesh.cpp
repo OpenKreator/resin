@@ -110,6 +110,8 @@ void Mesh::Draw(Shader& shader, Camera& camera)
 
     setFloat("metallic", metallic);
     setFloat("roughness", roughness);
+    setFloat("ao", material ? material->ao : 1.0f);
+    setFloat("opacity", material ? material->opacity : 1.0f);
 
     setInt("hasDiffuseTexture", hasBaseColorTexture ? 1 : 0);
     setInt("hasMetallicTexture", hasMetallicTexture ? 1 : 0);

@@ -18,6 +18,9 @@
 
 #include "../src/scene/scenewidget.h"
 #include "../src/uvview/uvviewwidget.h"
+#include "../src/material/materialpanel.h"
+#include "../src/layers/layerspanel.h"
+
 #include "resin/rendering/glwidget.h"
 
 #include <QtOpenGLWidgets/QtOpenGLWidgets>
@@ -37,7 +40,7 @@ void MainWindow::showEvent(QShowEvent* event)
 #ifdef Q_OS_WIN
     HWND hwnd = reinterpret_cast<HWND>(winId());
 
-    COLORREF caption = RGB(0x16, 0x16, 0x16); // Find a better way to change color
+    COLORREF caption = RGB(0x22, 0x22, 0x22);
     DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &caption, sizeof(caption));
 
     COLORREF text = RGB(0xFF, 0xFF, 0xFF);
@@ -95,7 +98,29 @@ MainWindow::MainWindow(QWidget *parent)
     viewsMenu->addAction(uvDock->toggleViewAction());
 
     GLWidget* viewport = m_SceneWidget->Viewport();
-    viewport->onModelsChanged = [uvView, viewport] { uvView->SetModels(viewport->Models()); };
+
+    auto* materialPanel = new MaterialPanel(viewport, this);
+    ads::CDockWidget* materialDock = m_DockManager->createDockWidget("Material");
+    materialDock->setWidget(materialPanel);
+    m_DockManager->addDockWidget(ads::LeftDockWidgetArea, materialDock, CentralArea);
+    viewsMenu->addAction(materialDock->toggleViewAction());
+
+    auto* layersPanel = new LayersPanel(viewport, this);
+
+    materialPanel->onMaterialChanged = [materialPanel, layersPanel] {
+        layersPanel->SetMaterial(materialPanel->Current());
+    };
+    layersPanel->onLayersChanged = [materialPanel] { materialPanel->Refresh(); };
+
+    ads::CDockWidget* layersDock = m_DockManager->createDockWidget("Layers");
+    layersDock->setWidget(layersPanel);
+    m_DockManager->addDockWidget(ads::BottomDockWidgetArea, layersDock, uvDock->dockAreaWidget());
+    viewsMenu->addAction(layersDock->toggleViewAction());
+
+    viewport->onModelsChanged = [uvView, materialPanel, viewport] {
+        uvView->SetModels(viewport->Models());
+        materialPanel->SetMaterials(viewport->Materials());
+    };
 
     // Example Asset browser
     /*
