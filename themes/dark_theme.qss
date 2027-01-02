@@ -13,3 +13,29 @@ QMenu::item { padding: 5px 24px; }
 QMainWindow {
     background-color: #222222;
 }
+
+QToolBar { border-top: 1px solid #1f1f1f; border-right: 1px solid #1f1f1f; spacing: 4px; padding: 4px; }
+QToolButton { background: transparent; border: none; border-radius: 2px; padding: 5px; }
+QToolButton:hover { background: #454545; }
+QToolButton:checked { background: #1e1e1e; color: #ffffff; }
+
+QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox {
+    background: #262626; border: 1px solid #1f1f1f; border-radius: 2px; padding: 3px 6px; }
+QLineEdit:focus, QComboBox:focus, QSpinBox:focus { border-color: #378ef0; }
+
+/* Advanced Docking System */
+ads--CDockContainerWidget { background: #1f1f1f; }
+ads--CDockSplitter::handle { background: #1f1f1f; }
+ads--CDockAreaWidget, ads--CDockWidget { background: #333333; border: none; }
+ads--CDockAreaTitleBar { background: #222222; border: none; padding: 0; }
+ads--CDockWidgetTab { background: #292929; border: none;
+                      border-top: 2px solid transparent; padding: 3px 8px; }
+ads--CDockSplitter::handle { background: #1f1f1f; }
+ads--CDockSplitter::handle:horizontal { width: 1px; }
+ads--CDockSplitter::handle:vertical { height: 1px; }
+ads--CDockWidgetTab QLabel { color: #8c8c8c; font-weight: bold; }
+ads--CDockWidgetTab[activeTab="true"], ads--CDockWidgetTab[focused="true"] {
+    background: #333333; border-top: 2px solid #ffffff; }
+ads--CDockWidgetTab[activeTab="true"] QLabel,
+ads--CDockWidgetTab[focused="true"] QLabel { color: #ffffff; }
+ads--CDockAreaWidget[focused="true"] ads--CDockAreaTitleBar { border: none; }

@@ -1,11 +1,29 @@
 #include "../Include/resin/rendering/texture.h"
 #include <iostream>
+#include <QImage>
 
 // Move constructor (Lets images be handed from one object to another)
 Texture::Texture(Texture&& other) noexcept
     : id(other.id), unit(other.unit), type(other.type), gl(other.gl)
 {
     other.id = 0;   // the old object no longer owns the GL texture
+}
+
+// texture.cpp
+Texture::Texture(QOpenGLFunctions_3_3_Core* gl, const QImage& image, const char* texType, GLuint slot)
+    : id(0), unit(slot), type(texType), gl(gl)
+{
+    const QImage pixels = image.mirrored().convertToFormat(QImage::Format_RGBA8888);
+
+    gl->glGenTextures(1, &id);
+    gl->glActiveTexture(GL_TEXTURE0 + slot);
+    gl->glBindTexture(GL_TEXTURE_2D, id);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    gl->glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, pixels.width(), pixels.height(), 0,
+                     GL_RGBA, GL_UNSIGNED_BYTE, pixels.constBits());
+    gl->glGenerateMipmap(GL_TEXTURE_2D);
+    gl->glBindTexture(GL_TEXTURE_2D, 0);
 }
 
 GLuint Texture::CreateDefaultTexture(

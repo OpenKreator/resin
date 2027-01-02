@@ -28,6 +28,16 @@ enum class TextureType
 
 constexpr size_t TextureTypeCount = static_cast<size_t>(TextureType::Count);
 
+enum class EffectType { Mask };
+
+struct LayerEffect
+{
+    EffectType type = EffectType::Mask;
+    std::string name = "Mask";
+    std::string path;                  // greyscale image
+    bool visible = true;
+};
+
 struct SubLayer
 {
     std::string name = "Fill Color";
@@ -35,6 +45,17 @@ struct SubLayer
     glm::vec3 color = glm::vec3(1.0f);
     bool hasColor = false;             // false = not set
     bool visible = true;
+    float opacity = 1.0f;
+
+    std::vector<LayerEffect> effects;
+
+    bool NeedsComposite() const
+    {
+        if (opacity < 1.0f) return true;
+        for (const auto& effect : effects)
+            if (effect.visible && !effect.path.empty()) return true;
+        return false;
+    }
 };
 
 // One input (base color, normal, ...) inside a material layer

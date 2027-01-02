@@ -10,6 +10,7 @@ class Texture
 {
 public:
     Texture(QOpenGLFunctions_3_3_Core* gl, const char* image, const char* texType, GLuint slot, GLenum format, GLenum pixelType);
+    Texture(QOpenGLFunctions_3_3_Core* gl, const QImage& image, const char* texType, GLuint slot);
 
     ~Texture();
 

@@ -22,6 +22,7 @@
 #include "../include/resin/rendering/shaderclass.h"
 #include "../include/resin/rendering/texture.h"
 #include "../include/resin/rendering/camera.h"
+#include "../Include/resin/rendering/layercompositor.h"
 #include "../include/resin/rendering/model/mesh.h"
 #include "../Include/resin/rendering/model/model.h"
 #include "../src/rendering/ibl.h"
@@ -45,6 +46,9 @@ public:
     std::vector<std::shared_ptr<Material>> Materials() const;
     bool SetMaterialTexture(Material& mat, TextureType type, const std::string& path); // "" clears
     QImage RenderPreview(const MaterialLayer& layer, const Material& mat, int size = 128);
+
+    QImage ReadTexture(const Texture& texture);
+    void SetMaterialImage(Material& mat, TextureType type, const QImage& image);
 
 protected:
     void initializeGL();

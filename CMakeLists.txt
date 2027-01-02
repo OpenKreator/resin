@@ -97,6 +97,8 @@ qt_add_executable(Resin
     include/resin/rendering/model/model.h
     src/rendering/model/model.cpp
 
+    include/resin/rendering/layercompositor.h
+
     # Node Editor
     src/nodeeditor/nodeeditorwidget.h
     src/nodeeditor/nodeeditorwidget.cpp
@@ -141,6 +143,12 @@ qt_add_resources(Resin "icon_resources"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons"
     FILES
         "${CMAKE_CURRENT_SOURCE_DIR}/resources/icons/chevron-down.svg"
+        resources/icons/add-layer.png
+        resources/icons/delete.png
+        resources/icons/add-sublayer.png
+        resources/icons/add-channel.png
+        resources/icons/color.png
+        resources/icons/image.png
 )
 
 qt_add_resources(Resin "resin_resources"

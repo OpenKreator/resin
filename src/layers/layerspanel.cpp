@@ -1,9 +1,12 @@
 #include "layerspanel.h"
-#include "resin/rendering/materialpreview.h"
+#include "../Include/resin/rendering/layercompositor.h"
+#include <QSlider>
+#include "layerdelegate.h"
 
 #include <QColorDialog>
 #include <QFileDialog>
 #include <QImageReader>
+#include <QLabel>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
@@ -16,102 +19,16 @@
 #include <QVBoxLayout>
 #include <string>
 #include <vector>
+#include <QWidgetAction>
+
+#include "layericons.h"
+#include <QHBoxLayout>
+#include <QToolButton>
+
+using LayerStyle::VisibleRole;
 
 // Same order as TextureType
 static const char* const ChannelNames[] = { "Base Color", "Normal", "Metallic", "Roughness" };
-
-namespace
-{
-constexpr int VisibleRole = Qt::UserRole + 1;
-constexpr int EyeWidth = 28, ArrowWidth = 24, Indent = 16;
-
-bool ParentsVisible(const QModelIndex& index)
-{
-    for (auto p = index.parent(); p.isValid(); p = p.parent())
-        if (!p.data(VisibleRole).toBool())
-            return false;
-    return true;
-}
-
-// Draws: eye on the far left, indented content, expand arrow on the far right
-class LayerDelegate : public QStyledItemDelegate
-{
-public:
-    explicit LayerDelegate(QTreeWidget* tree) : QStyledItemDelegate(tree), m_Tree(tree) {}
-    std::function<void(const QModelIndex&)> onEyeClicked;
-
-    void paint(QPainter* p, const QStyleOptionViewItem& option, const QModelIndex& index) const override
-    {
-        // Selection/hover background across the whole row
-        m_Tree->style()->drawPrimitive(QStyle::PE_PanelItemViewItem, &option, p, m_Tree);
-
-        const bool visible = ParentsVisible(index) && index.data(VisibleRole).toBool();
-        const QColor ink = option.palette.color(QPalette::Text);
-
-        p->save();
-        p->setOpacity(visible ? 1.0 : 0.4);
-        QStyledItemDelegate::paint(p, Content(option, index), index);
-
-        p->setRenderHint(QPainter::Antialiasing);
-        p->setPen(QPen(ink, 1.5));
-        const QPointF eye(option.rect.left() + EyeWidth / 2.0, option.rect.center().y());
-        p->drawEllipse(eye, 8, 5);
-        p->setBrush(ink);
-        p->drawEllipse(eye, 2, 2);
-        if (!visible)
-            p->drawLine(eye + QPointF(-8, 7), eye + QPointF(8, -7));
-
-        if (index.model()->hasChildren(index))
-        {
-            const QPointF a(option.rect.right() - ArrowWidth / 2.0, option.rect.center().y());
-            const bool open = m_Tree->isExpanded(index);
-            const QPointF down[] = { a + QPointF(-4, -2), a + QPointF(0, 2), a + QPointF(4, -2) };
-            const QPointF side[] = { a + QPointF(2, -4), a + QPointF(-2, 0), a + QPointF(2, 4) };
-            p->drawPolyline(open ? down : side, 3);
-        }
-        p->restore();
-    }
-
-    bool editorEvent(QEvent* event, QAbstractItemModel* model,
-                     const QStyleOptionViewItem& option, const QModelIndex& index) override
-    {
-        const auto kind = event->type();
-        if (kind == QEvent::MouseButtonPress || kind == QEvent::MouseButtonDblClick)
-        {
-            auto* mouse = static_cast<QMouseEvent*>(event);
-            const int x = mouse->position().toPoint().x();
-            const bool onEye = x < option.rect.left() + EyeWidth;
-            const bool onArrow = x > option.rect.right() - ArrowWidth && model->hasChildren(index);
-            if (mouse->button() == Qt::LeftButton && (onEye || onArrow))
-            {
-                if (!onEye)
-                    m_Tree->setExpanded(index, !m_Tree->isExpanded(index));
-                else if (ParentsVisible(index))
-                    onEyeClicked(index);    // locked while a parent is off
-            }
-        }
-        return QStyledItemDelegate::editorEvent(event, model, option, index);
-    }
-
-    void updateEditorGeometry(QWidget* editor, const QStyleOptionViewItem& option,
-                              const QModelIndex& index) const override
-    {
-        QStyledItemDelegate::updateEditorGeometry(editor, Content(option, index), index);
-    }
-
-private:
-    static QStyleOptionViewItem Content(QStyleOptionViewItem option, const QModelIndex& index)
-    {
-        int depth = 0;
-        for (auto parent = index.parent(); parent.isValid(); parent = parent.parent())
-            ++depth;
-        option.rect.adjust(EyeWidth + depth * Indent, 0, -ArrowWidth, 0);
-        return option;
-    }
-
-    QTreeWidget* m_Tree;
-};
-}
 
 LayersPanel::LayersPanel(GLWidget* viewport, QWidget* parent)
     : QWidget(parent), m_Viewport(viewport)
@@ -121,20 +38,19 @@ LayersPanel::LayersPanel(GLWidget* viewport, QWidget* parent)
     m_Tree = new QTreeWidget;          // double-click = rename
     m_Tree->setHeaderHidden(true);
     m_Tree->setIconSize(QSize(32, 32));
-    m_Tree->setStyleSheet(R"(
-QTreeWidget {
-    background: #1e1e1e;
-    border: 1px solid #3a3a3a;   /* "none" removes the outline */
-    border-radius: 4px;
-    padding: 2px;                /* gap between outline and rows */
-}
-    QTreeView::item {
-        padding-top: 4px;       /* row height */
-        padding-bottom: 4px;
-        padding-left: 6px;      /* gap between arrow and preview */
-    }
-)");
+    root->setContentsMargins(0, 0, 0, 0);
+    root->setSpacing(0);
+    setStyleSheet(LayerStyle::Panel);
+    m_Tree->viewport()->setAttribute(Qt::WA_Hover);   // row highlight on mouse-over
     m_Tree->setExpandsOnDoubleClick(false);
+
+    // Tool bar
+    auto* bar = new QWidget;
+    bar->setObjectName("LayersBar");
+    bar->setLayout(BuildToolbar());
+    root->addWidget(bar);
+    connect(m_Tree, &QTreeWidget::currentItemChanged, this, [this] { UpdateToolbar(); });
+
     root->addWidget(m_Tree, 1);
 
     // The delegate handles arrows and indentation itself
@@ -145,6 +61,10 @@ QTreeWidget {
         const Selection s = Locate(m_Tree->itemFromIndex(index));
         // Deferred: toggling rebuilds the tree, which is still handling this click
         QTimer::singleShot(0, this, [this, s] { ToggleVisible(s); });
+    };
+    delegate->onOpacityClicked = [this](const QModelIndex& index, const QPoint& pos) {
+        const Selection s = Locate(m_Tree->itemFromIndex(index));
+        QTimer::singleShot(0, this, [this, s, pos] { ShowOpacity(s, pos); });
     };
     m_Tree->setItemDelegate(delegate);
 
@@ -200,7 +120,12 @@ void LayersPanel::ShowMenu(const QPoint& pos)
                 m_Tree->editItem(current);
         };
 
-        if (s.channel < 0)              // material layer
+        if (s.effect >= 0)
+        {
+            menu.addAction("Assign Image...", this, [this] { AssignMask(); });
+            menu.addAction("Delete", this, [this] { RemoveEffect(); });
+        }
+        else if (s.channel < 0)              // material layer
         {
             // Only offer the channels this layer doesn't have yet
             for (size_t i = 0; i < TextureTypeCount; ++i)
@@ -224,6 +149,7 @@ void LayersPanel::ShowMenu(const QPoint& pos)
             if (s.sub >= 0)
             {
                 menu.addSeparator();
+                menu.addAction("Add Mask", this, [this] { AddMask(); });
                 menu.addAction("Rename", this, rename);
                 menu.addAction("Delete", this, [this] { RemoveSubLayer(); });
             }
@@ -247,6 +173,7 @@ LayersPanel::Selection LayersPanel::Locate(QTreeWidgetItem* item) const
     if (path.size() > 0) s.layer = m_Tree->indexOfTopLevelItem(path[0]);
     if (path.size() > 1) s.channel = path[1]->data(0, Qt::UserRole).toInt();
     if (path.size() > 2) s.sub = path[1]->indexOfChild(path[2]);
+    if (path.size() > 3) s.effect = path[2]->indexOfChild(path[3]);
     return s;
 }
 
@@ -267,6 +194,8 @@ void LayersPanel::ToggleVisible(Selection s)
         ChannelLayer& channel = *layer.channels[s.channel];
         visible = s.sub >= 0 ? &channel.subLayers[s.sub].visible : &channel.visible;
     }
+    if (s.effect >= 0)
+        visible = &layer.channels[s.channel]->subLayers[s.sub].effects[s.effect].visible;
     *visible = !*visible;
     Apply(*mat);
     Changed(s);
@@ -430,6 +359,26 @@ void LayersPanel::Apply(Material& mat)
         const SubLayer* top = mat.Top(i);
         std::string& applied = mat.appliedPaths[i];
 
+        // Opacity
+        if (top && top->NeedsComposite())
+        {
+            const ChannelLayer* channel = nullptr;
+            for (const auto& layer : mat.layers)
+                if (layer.visible) { channel = &*layer.channels[i]; break; }
+
+            const auto& map = original.textures[i];
+            const QColor under = UnderColor(type, original.baseColor, original.metallic,
+                                            original.roughness, map != nullptr);
+            m_Viewport->SetMaterialImage(mat, type, CompositeChannel(*channel,
+                                                                     map ? m_Viewport->ReadTexture(*map) : QImage(), under));
+
+            if (type == TextureType::BaseColor) mat.baseColor = glm::vec4(glm::vec3(1.0f), original.baseColor.a);
+            else if (type == TextureType::Metallic) mat.metallic = 1.0f;
+            else if (type == TextureType::Roughness) mat.roughness = 1.0f;
+            applied.clear();
+            continue;
+        }
+
         if (top && top->hasColor)
         {
             if (type == TextureType::BaseColor)
@@ -523,6 +472,17 @@ void LayersPanel::Rebuild(Selection select)
                 subItem->setIcon(0, Thumbnail(&sub));
                 subItem->setFlags(subItem->flags() | Qt::ItemIsEditable);
                 subItem->setData(0, VisibleRole, sub.visible);
+                subItem->setData(0, LayerStyle::OpacityRole, qRound(sub.opacity * 100));
+
+                for (const LayerEffect& effect : sub.effects)
+                {
+                    auto* effectItem = new QTreeWidgetItem(subItem, QStringList{ QString::fromStdString(effect.name) });
+                    SubLayer preview;
+                    preview.path = effect.path;
+                    effectItem->setIcon(0, Thumbnail(&preview));
+                    effectItem->setData(0, VisibleRole, effect.visible);
+                }
+                subItem->setExpanded(true);
             }
             channelItem->setExpanded(channel->expanded);
         }
@@ -538,5 +498,162 @@ void LayersPanel::Rebuild(Selection select)
                 break;
             }
     if (item && select.sub >= 0 && select.sub < item->childCount()) item = item->child(select.sub);
+    if (item && select.effect >= 0 && select.effect < item->childCount())
+        item = item->child(select.effect);
     if (item) m_Tree->setCurrentItem(item);
+
+    UpdateToolbar();
+}
+
+QHBoxLayout* LayersPanel::BuildToolbar()
+{
+    auto* bar = new QHBoxLayout;
+    bar->setContentsMargins(8, 8, 4, 8);
+    bar->setSpacing(6);
+    bar->addWidget(new QLabel("", this));
+    bar->addStretch();                  // buttons sit on the right
+
+    auto make = [this, bar](LayerIcon icon, const QString& tip) {
+        auto* button = new QToolButton(this);
+        button->setIcon(MakeLayerIcon(icon));
+        button->setIconSize(QSize(14, 14));
+        button->setToolTip(tip);
+        button->setAutoRaise(true);
+        bar->addWidget(button);
+        return button;
+    };
+
+    auto* addLayer = make(LayerIcon::AddLayer, "Add Material Layer");
+    m_AddChannel = make(LayerIcon::AddChannel, "Add Channel");
+    m_AddSub = make(LayerIcon::AddSubLayer, "Add Sublayer");
+    //m_Color = make(LayerIcon::Color, "Change Color");
+    //m_Image = make(LayerIcon::Image, "Assign Image");
+    m_Delete = make(LayerIcon::Delete, "Delete");
+
+    connect(addLayer, &QToolButton::clicked, this, [this] { AddMaterialLayer(); });
+    connect(m_AddSub, &QToolButton::clicked, this, [this] { AddSubLayer(); });
+    //connect(m_Color, &QToolButton::clicked, this, [this] { SetColor(); });
+    //connect(m_Image, &QToolButton::clicked, this, [this] { ReplaceImage(); });
+    connect(m_Delete, &QToolButton::clicked, this, [this] { DeleteSelected(); });
+
+    // Lists only the channels the selected material layer is missing
+    auto* menu = new QMenu(m_AddChannel);
+    connect(menu, &QMenu::aboutToShow, this, [this, menu] {
+        menu->clear();
+        auto mat = m_Material.lock();
+        const Selection s = Selected();
+        if (!mat || s.layer < 0) return;
+        for (size_t i = 0; i < TextureTypeCount; ++i)
+            if (!mat->layers[s.layer].channels[i])
+                menu->addAction(ChannelNames[i], this,
+                                [this, i] { AddChannel(static_cast<int>(i)); });
+    });
+    m_AddChannel->setMenu(menu);
+    m_AddChannel->setPopupMode(QToolButton::InstantPopup);
+    m_AddChannel->setStyleSheet("QToolButton::menu-indicator { image: none; }");
+
+    return bar;
+}
+
+
+void LayersPanel::UpdateToolbar()
+{
+    auto mat = m_Material.lock();
+    const Selection s = Selected();
+    const bool onLayer = mat && s.layer >= 0;
+    const bool onChannel = onLayer && s.channel >= 0;
+
+    bool missing = false;
+    if (onLayer)
+        for (const auto& channel : mat->layers[s.layer].channels)
+            missing = missing || !channel;
+
+    m_AddChannel->setEnabled(missing);
+    m_AddSub->setEnabled(onChannel);
+    //m_Image->setEnabled(onChannel);
+    //m_Color->setEnabled(onChannel && static_cast<TextureType>(s.channel) != TextureType::Normal);
+    m_Delete->setEnabled(onChannel || (onLayer && mat->layers.size() > 1));
+}
+
+void LayersPanel::ShowOpacity(Selection s, const QPoint& globalPos)
+{
+    auto mat = m_Material.lock();
+    if (!mat || s.sub < 0) return;
+    const float opacity = mat->layers[s.layer].channels[s.channel]->subLayers[s.sub].opacity;
+
+    QMenu menu(this);
+    auto* box = new QWidget;
+    auto* row = new QHBoxLayout(box);
+    auto* slider = new QSlider(Qt::Horizontal);
+    slider->setRange(0, 100);
+    slider->setValue(qRound(opacity * 100));
+    slider->setTracking(false);         // recomposite on release
+    slider->setFixedWidth(120);
+    auto* label = new QLabel(QString::number(slider->value()));
+    label->setFixedWidth(24);
+    row->addWidget(slider);
+    row->addWidget(label);
+
+    auto* action = new QWidgetAction(&menu);
+    action->setDefaultWidget(box);      // the menu takes ownership
+    menu.addAction(action);
+
+    connect(slider, &QSlider::sliderMoved, label, [label](int v) { label->setText(QString::number(v)); });
+    connect(slider, &QSlider::valueChanged, this, [this, mat, s, label](int v) {
+        label->setText(QString::number(v));
+        mat->layers[s.layer].channels[s.channel]->subLayers[s.sub].opacity = v / 100.0f;
+        Apply(*mat);
+        Changed(s);
+    });
+    menu.exec(globalPos);
+}
+
+void LayersPanel::DeleteSelected()
+{
+    const Selection s = Selected();
+    if (s.effect >= 0) RemoveEffect();
+    else if (s.sub >= 0) RemoveSubLayer();
+    else if (s.channel >= 0) RemoveChannel();
+    else if (s.layer >= 0) RemoveMaterialLayer();
+}
+
+void LayersPanel::AddMask()
+{
+    auto mat = m_Material.lock();
+    Selection s = Selected();
+    if (!mat || s.sub < 0) return;
+
+    auto& effects = mat->layers[s.layer].channels[s.channel]->subLayers[s.sub].effects;
+    effects.push_back({});
+    s.effect = static_cast<int>(effects.size()) - 1;
+    Changed(s);
+    AssignMask();                      // pick the image right away
+}
+
+void LayersPanel::AssignMask()
+{
+    auto mat = m_Material.lock();
+    const Selection s = Selected();
+    if (!mat || s.effect < 0) return;
+
+    const QString path = QFileDialog::getOpenFileName(this, "Choose Mask", "",
+                                                      "Images (*.png *.jpg *.jpeg *.tga *.bmp)");
+    if (path.isEmpty() || !QImageReader(path).canRead()) return;
+
+    mat->layers[s.layer].channels[s.channel]->subLayers[s.sub].effects[s.effect].path = path.toStdString();
+    Apply(*mat);
+    Changed(s);
+}
+
+void LayersPanel::RemoveEffect()
+{
+    auto mat = m_Material.lock();
+    Selection s = Selected();
+    if (!mat || s.effect < 0) return;
+
+    auto& effects = mat->layers[s.layer].channels[s.channel]->subLayers[s.sub].effects;
+    effects.erase(effects.begin() + s.effect);
+    s.effect = -1;
+    Apply(*mat);
+    Changed(s);
 }

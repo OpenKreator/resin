@@ -419,6 +419,21 @@ QImage GLWidget::RenderPreview(const MaterialLayer& layer, const Material& mat, 
         if (!top) continue;
 
         const auto type = static_cast<TextureType>(i);
+
+        if (top->NeedsComposite())
+        {
+            const auto& map = imported[i];
+            const QColor under = UnderColor(type, baseColor, metallic, roughness, map != nullptr);
+            const QImage image = CompositeChannel(*layer.channels[i],
+                                                  map ? ReadTexture(*map) : QImage(), under);
+            if (type == TextureType::BaseColor) baseColor = glm::vec4(1.0f);
+            else if (type == TextureType::Metallic) metallic = 1.0f;
+            else if (type == TextureType::Roughness) roughness = 1.0f;
+            images[i] = std::make_shared<QOpenGLTexture>(image.scaled(256, 256).mirrored()); // Deprecated (FIX)
+            images[i]->setWrapMode(QOpenGLTexture::Repeat);
+            continue;
+        }
+
         const bool fill = top->hasColor;
         const glm::vec3 value = fill ? top->color : glm::vec3(1.0f);
         if (type == TextureType::BaseColor) baseColor = glm::vec4(value, 1.0f);
@@ -501,4 +516,36 @@ QImage GLWidget::RenderPreview(const MaterialLayer& layer, const Material& mat, 
     glBindFramebuffer(GL_FRAMEBUFFER, defaultFramebufferObject());
     if (!wasCurrent) doneCurrent();
     return result;
+}
+
+QImage GLWidget::ReadTexture(const Texture& texture)
+{
+    const bool wasCurrent = (QOpenGLContext::currentContext() == context());
+    if (!wasCurrent) makeCurrent();
+
+    int w = 0, h = 0;
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, texture.id);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &w);
+    glGetTexLevelParameteriv(GL_TEXTURE_2D, 0, GL_TEXTURE_HEIGHT, &h);
+    QImage image(w, h, QImage::Format_RGBA8888);
+    if (!image.isNull())
+        glGetTexImage(GL_TEXTURE_2D, 0, GL_RGBA, GL_UNSIGNED_BYTE, image.bits());
+    glBindTexture(GL_TEXTURE_2D, 0);
+
+    if (!wasCurrent) doneCurrent();
+    return image.mirrored();           // GL rows are bottom-up
+}
+
+void GLWidget::SetMaterialImage(Material& mat, TextureType type, const QImage& image)
+{
+    const char* names[] = { "diffuse", "normal", "metallic", "roughness" };
+    const GLuint units[] = { 0, 3, 1, 2 };
+    const int i = static_cast<int>(type);
+
+    makeCurrent();
+    mat.SetTexture(type, std::make_shared<Texture>(
+                             static_cast<QOpenGLFunctions_3_3_Core*>(this), image, names[i], units[i]));
+    doneCurrent();
+    update();
 }
